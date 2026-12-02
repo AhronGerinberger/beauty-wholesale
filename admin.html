@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ניהול סיטונאות | ביוטי</title>
+<link rel="icon" href="images/logo-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin">
+
+<!-- Login -->
+<section class="login" id="login">
+  <form class="login-card" id="loginForm">
+    <img src="images/logo.svg" alt="ביוטי">
+    <h1>כניסת מנהל</h1>
+    <label>סיסמה<input type="password" id="pw" autocomplete="current-password" required></label>
+    <p class="err" id="loginErr" hidden>סיסמה שגויה</p>
+    <button class="btn btn-primary" type="submit">כניסה</button>
+    <a href="index.html" class="back">← חזרה לאתר</a>
+  </form>
+</section>
+
+<!-- Dashboard -->
+<div class="dash" id="dash" hidden>
+  <header class="a-head">
+    <div class="wrap a-head-in">
+      <img src="images/logo-mark.svg" alt="ביוטי" class="a-logo">
+      <span class="a-title">ניהול אתר הסיטונאות</span>
+      <div class="a-actions">
+        <a href="index.html" target="_blank" class="btn btn-ghost sm">צפייה באתר הסיטונאות ↗</a>
+        <button class="btn btn-ghost sm" id="logout">יציאה</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap a-main">
+    <div class="demo-note">
+      <b>מצב הדגמה:</b> השינויים נשמרים בדפדפן הזה ומופיעים מיד באתר (פתחו את האתר בלשונית נוספת).
+      בגרסה החיה השינויים יישמרו במסד נתונים ויופיעו לכל הלקוחות.
+    </div>
+
+    <div class="site-state" id="siteState">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="txt" id="siteStateTxt">האתר פתוח לגולשים</span>
+      <button class="btn btn-ghost sm" id="siteToggle" type="button">סגירת האתר זמנית</button>
+    </div>
+
+    <div class="a-tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-view="products">מוצרים</button>
+      <button role="tab" aria-selected="false" data-view="settings">הגדרות</button>
+    </div>
+
+    <!-- Products view -->
+    <section id="view-products">
+      <div class="a-toolbar">
+        <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          <input type="search" id="aSearch" placeholder="חיפוש מוצר…" aria-label="חיפוש מוצר"></label>
+        <select id="aCat" aria-label="קטגוריה">
+          <option value="">כל הקטגוריות</option><option value="makeup">איפור</option><option value="perfume">בישום</option><option value="skincare">טיפוח</option>
+        </select>
+        <button class="btn btn-ghost sm" id="xlOpen">ייבוא מאקסל</button>
+        <button class="btn btn-primary sm" id="addProduct">+ מוצר חדש</button>
+      </div>
+      <div class="a-stats" id="aStats"></div>
+      <div class="a-list" id="aList"></div>
+    </section>
+
+    <!-- Settings view -->
+    <section id="view-settings" hidden>
+      <form class="a-card settings" id="settingsForm">
+        <label>מספר וואטסאפ לקבלת הזמנות<input name="whatsapp" type="tel" required></label>
+        <label>טלפון להצגה באתר<input name="phoneDisplay"></label>
+        <label>סיסמת מנהל<input name="adminPassword" type="text" required></label>
+                <label>מייל החנות להזמנות סיטונאות <span class="muted">(מופיע בטופס ההזמנה, והלקוח יכול לשלוח אליו את ההזמנה מתוכנת המייל שלו)</span><input name="orderEmail" type="email" dir="ltr" placeholder="orders@example.com"></label>
+        <label>הודעה ללקוחות הסיטונאות (מוצגת בראש האתר ובטופס ההזמנה)<textarea name="wholesaleNote" rows="3"></textarea></label>
+        <label>הודעה לגולשים כשהאתר סגור (ריק = הודעת ברירת מחדל)<textarea name="closedMessage" rows="2" placeholder="האתר סגור זמנית לעדכון מוצרים ומחירים. נחזור בקרוב!"></textarea></label>
+        <button class="btn btn-primary" type="submit">שמירת הגדרות</button>
+      </form>
+      <div class="a-card">
+        <h3>גיבוי והעברה</h3>
+        <p class="muted">ייצוא רשימת המוצרים לקובץ (לגיבוי או להעברה למחשב אחר), וייבוא בחזרה.</p>
+        <div class="row-btns">
+          <button class="btn btn-ghost sm" id="exportBtn">ייצוא מוצרים (JSON)</button>
+          <label class="btn btn-ghost sm">ייבוא מוצרים<input type="file" id="importFile" accept="application/json,.json" hidden></label>
+          <button class="btn btn-ghost sm danger" id="resetBtn">איפוס למוצרי ברירת המחדל</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Edit dialog -->
+<dialog class="modal a-modal" id="editModal" aria-labelledby="editTitle">
+  <form id="editForm" class="edit">
+    <div class="edit-head">
+      <h2 id="editTitle">עריכת מוצר</h2>
+      <button type="button" class="modal-x" data-close aria-label="סגירה">✕</button>
+    </div>
+    <div class="edit-grid">
+      <div class="edit-img">
+        <div class="img-prev" id="imgPrev"></div>
+        <label class="btn btn-ghost sm">העלאת תמונה<input type="file" id="imgFile" accept="image/*" hidden></label>
+        <label class="small">או קישור לתמונה<input name="image" dir="ltr"></label>
+      </div>
+      <div class="edit-fields">
+        <label>שם המוצר<input name="name" required></label>
+        <div class="two">
+          <label>מותג<input name="brand" required list="brandList"></label>
+          <label>קטגוריה<select name="category"><option value="makeup">איפור</option><option value="perfume">בישום</option><option value="skincare">טיפוח</option></select></label>
+        </div>
+        <label>תת קטגוריה<select name="type" required></select></label>
+        <label>תיאור<textarea name="desc" rows="2"></textarea></label>
+        <div class="checks">
+          <label class="chk"><input type="checkbox" name="inStock"> במלאי</label>
+          <label class="chk"><input type="checkbox" name="featured"> מוצר מומלץ (מופיע ראשון)</label>
+        </div>
+      </div>
+    </div>
+
+    <fieldset class="rows ws-box">
+      <legend>מחיר והזמנה</legend>
+      <div class="three">
+        <label>מחיר סיטונאי (₪)<input name="wholesalePrice" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label>מינימום יחידות להזמנה<input name="wholesaleMin" type="number" min="1" step="1" inputmode="numeric" placeholder="1"></label>
+        <label class="chk"><input type="checkbox" name="wholesaleHide"> הסתרה מהאתר</label>
+      </div>
+    </fieldset>
+
+    <fieldset class="rows">
+      <legend>גדלים <span class="muted">(מחיר סיטונאי לגודל – לא חובה; אם ריק, יחול המחיר הסיטונאי של המוצר)</span></legend>
+      <div class="r size head" aria-hidden="true"><span>גודל</span><span>מחיר סיטונאי</span><span></span></div>
+      <div id="sizeRows"></div>
+      <button type="button" class="btn btn-ghost sm" id="addSize">+ הוספת גודל</button>
+    </fieldset>
+
+    <fieldset class="rows">
+      <legend>גוונים / צבעים</legend>
+      <div id="colorRows"></div>
+      <button type="button" class="btn btn-ghost sm" id="addColor">+ הוספת גוון</button>
+    </fieldset>
+
+    <div class="edit-foot">
+      <button type="button" class="btn btn-ghost sm danger" id="delProduct">מחיקת מוצר</button>
+      <span class="grow"></span>
+      <button type="button" class="btn btn-ghost" data-close>ביטול</button>
+      <button type="submit" class="btn btn-primary">שמירה</button>
+    </div>
+  </form>
+  <datalist id="brandList"></datalist>
+</dialog>
+
+<!-- Excel import dialog -->
+<dialog class="modal a-modal xl" id="xlModal" aria-labelledby="xlTitle">
+  <div class="edit">
+    <div class="edit-head">
+      <h2 id="xlTitle">הוספת הרבה מוצרים מאקסל</h2>
+      <button type="button" class="modal-x" data-xl-close aria-label="סגירה">✕</button>
+    </div>
+    <ol class="xl-steps">
+      <li><b>מורידים קובץ דוגמה</b> – עם העמודות הנכונות ורשימת תתי הקטגוריות.
+        <div class="row-btns"><button type="button" class="btn btn-ghost sm" id="xlTemplate">הורדת קובץ דוגמה</button>
+        <button type="button" class="btn btn-ghost sm" id="xlExport">ייצוא כל המוצרים לאקסל</button></div></li>
+      <li><b>ממלאים</b> – כל שורה היא מוצר. חובה: שם, מותג, קטגוריה ותת קטגוריה. מחיר סיטונאי, גדלים וגוונים – לא חובה.</li>
+      <li><b>מעלים את הקובץ</b> – לפני השמירה תוצג רשימה לבדיקה.
+        <label class="xl-drop" id="xlDrop"><input type="file" id="xlFile" accept=".xlsx,.xls,.csv" hidden>
+          <span class="btn btn-primary sm">בחירת קובץ אקסל</span><span class="muted">או גוררים אותו לכאן · xlsx / csv</span>
+          <span class="xl-name" id="xlFileName"></span></label></li>
+    </ol>
+    <p class="muted">מוצר שכבר קיים באתר (אותו שם ואותו מותג) יתעדכן ולא ייווסף שוב. כך אפשר גם לעדכן מחירים להרבה מוצרים בבת אחת.</p>
+
+    <div id="xlPreview" hidden>
+      <div class="xl-summary" id="xlSummary"></div>
+      <div class="xl-table"><table>
+        <thead><tr><th>שורה</th><th>מוצר</th><th>מחיר סיטונאי</th><th>מצב</th></tr></thead>
+        <tbody id="xlRows"></tbody>
+      </table></div>
+      <div class="edit-foot">
+        <button type="button" class="btn btn-ghost" data-xl-close>ביטול</button>
+        <button type="button" class="btn btn-primary" id="xlApply">ייבוא</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/config.js"></script>
+<script src="js/products.js"></script>
+<script src="js/store.js"></script>
+<script src="js/admin.js"></script>
+<script src="js/admin-excel.js"></script>
+</body>
+</html>

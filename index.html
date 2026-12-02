@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><!-- אתר לספקים בלבד – לא להופיע בגוגל -->
+<title>ביוטי סיטונאות | הזמנות לספקים ולקוחות עסקיים</title>
+<meta name="theme-color" content="#3B2231">
+<link rel="icon" href="images/logo-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/wholesale.css">
+</head>
+<body class="ws">
+
+<div class="ws-strip">
+  <div class="wrap ws-strip-in">
+    <span class="ws-badge">B2B</span>
+    <span>אתר הזמנות לספקים ולקוחות עסקיים · מחירי סיטונאות · ללא תשלום באתר</span>
+  </div>
+</div>
+
+<header class="wh" id="top">
+  <div class="wrap wh-in">
+    <a href="index.html" class="wh-brand" aria-label="ביוטי סיטונאות">
+      <img src="images/logo-mark.svg" alt="ביוטי">
+      <span>סיטונאות</span>
+    </a>
+
+    <nav class="wh-nav" aria-label="קטגוריות">
+      <a href="#catalog" class="wh-link" data-go="">כל המוצרים</a>
+      <div class="wh-item"><a href="#catalog" class="wh-link" data-go="makeup" aria-haspopup="true">איפור<i class="caret" aria-hidden="true"></i></a><div class="wh-mega" id="mega-makeup"></div></div>
+      <div class="wh-item"><a href="#catalog" class="wh-link" data-go="perfume" aria-haspopup="true">בישום<i class="caret" aria-hidden="true"></i></a><div class="wh-mega" id="mega-perfume"></div></div>
+      <div class="wh-item"><a href="#catalog" class="wh-link" data-go="skincare" aria-haspopup="true">טיפוח<i class="caret" aria-hidden="true"></i></a><div class="wh-mega" id="mega-skincare"></div></div>
+    </nav>
+
+    <div class="wh-actions">
+      <label class="wh-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input type="search" id="q" placeholder="חיפוש מוצר או מותג" aria-label="חיפוש מוצר או מותג">
+      </label>
+      <button class="wh-order" id="orderOpen" aria-label="ההזמנה שלי">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l3 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7l3-4Z"/><path d="M4 7h16M9 12h6M9 16h4"/></svg>
+        <b id="orderCount">0</b>
+        <span class="lbl">ההזמנה שלי</span>
+        <span class="sum" id="orderSum"></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="catalog">
+  <section class="wt">
+    <div class="wrap">
+      <nav class="crumbs" id="crumbs" aria-label="מיקום"></nav>
+      <h1 id="title">קטלוג סיטונאות</h1>
+      <p class="wt-note" id="wsNote"></p>
+      <ol class="wt-steps">
+        <li><b>1</b> בוחרים מוצרים וכמויות</li>
+        <li><b>2</b> ממלאים פרטי עסק</li>
+        <li><b>3</b> מקבלים טופס הזמנה ושולחים אלינו</li>
+      </ol>
+    </div>
+  </section>
+
+  <div class="wrap wl">
+    <!-- filters -->
+    <aside class="wf" id="filters" aria-label="סינון">
+      <div class="wf-head"><h2>סינון</h2><button type="button" class="wf-x" id="fClose" aria-label="סגירה">✕</button></div>
+      <div class="wf-body" id="fBody"></div>
+      <div class="wf-foot"><button type="button" class="btn btn-primary" id="fApply">הצגת המוצרים</button><button type="button" class="btn-link" id="fClear">ניקוי הכל</button></div>
+    </aside>
+
+    <section class="wm">
+      <div class="wbar">
+        <div class="wbar-cell wbar-count"><button type="button" class="wbar-filter" id="fOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>סינון<b id="fNum"></b></button><span id="count"></span></div>
+        <div class="wbar-cell wbar-dens" role="group" aria-label="תצוגה">
+          <button type="button" data-cols="3" aria-label="תצוגה גדולה"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></svg></button>
+          <button type="button" data-cols="4" aria-label="תצוגה קומפקטית"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="5" height="5"/><rect x="9.5" y="2" width="5" height="5"/><rect x="17" y="2" width="5" height="5"/><rect x="2" y="9.5" width="5" height="5"/><rect x="9.5" y="9.5" width="5" height="5"/><rect x="17" y="9.5" width="5" height="5"/><rect x="2" y="17" width="5" height="5"/><rect x="9.5" y="17" width="5" height="5"/><rect x="17" y="17" width="5" height="5"/></svg></button>
+        </div>
+        <label class="wbar-cell wbar-sort"><span>מיין לפי:</span>
+          <select id="sort" aria-label="מיון">
+            <option value="reco">מומלץ</option>
+            <option value="priceAsc">מחיר: מהנמוך לגבוה</option>
+            <option value="priceDesc">מחיר: מהגבוה לנמוך</option>
+            <option value="name">שם המוצר</option>
+            <option value="brand">מותג</option>
+          </select>
+        </label>
+      </div>
+      <div class="wchips" id="chips"></div>
+
+      <div class="wgrid" id="list" aria-live="polite"></div>
+      <div class="more-wrap"><button class="btn btn-ghost" id="more" hidden>הצגת עוד מוצרים</button></div>
+      <p class="empty" id="empty" hidden>לא נמצאו מוצרים לפי הסינון. <button type="button" class="btn-link" id="emptyClear">ניקוי הסינון</button></p>
+    </section>
+  </div>
+</main>
+
+<footer class="ws-foot">
+  <div class="wrap ws-foot-in">
+    <img src="images/logo-he-white.svg" alt="ביוטי">
+    <span>שאלות על הזמנה? <a id="footPhone" href="#"></a></span>
+    <span class="muted-w">© <span id="year"></span> ביוטי · אתר הזמנות לספקים · <a href="admin.html" class="ws-admin">כניסת מנהל</a></span>
+  </div>
+</footer>
+
+<!-- order bar (mobile) -->
+<button type="button" class="wbar-order" id="orderBar" hidden>
+  <span>ההזמנה שלי · <b id="obUnits"></b> יח׳<span id="obSum"></span></span><span class="go">להמשך ←</span>
+</button>
+
+<!-- variants: quantity per size / shade -->
+<dialog class="modal ws-modal" id="varModal" aria-labelledby="varTitle">
+  <button type="button" class="modal-x" data-close-var aria-label="סגירה">✕</button>
+  <div class="ws-var" id="varBody"></div>
+</dialog>
+
+<!-- order drawer -->
+<div class="scrim" id="scrim" hidden></div>
+<div class="scrim" id="fScrim" hidden></div>
+<aside class="drawer ws-drawer" id="drawer" aria-hidden="true" aria-labelledby="drawerTitle">
+  <div class="drawer-head">
+    <h2 id="drawerTitle">ההזמנה שלי</h2>
+    <button type="button" class="modal-x" id="orderClose" aria-label="סגירה">✕</button>
+  </div>
+  <div class="ws-lines" id="lines"></div>
+  <div class="ws-checkout" id="checkout"></div>
+</aside>
+
+<!-- done -->
+<dialog class="modal ws-modal ws-done" id="doneModal" aria-labelledby="doneTitle">
+  <div id="doneBody"></div>
+</dialog>
+
+<!-- printable order form (used for the PDF and for printing) -->
+<div class="order-doc-host" aria-hidden="true"><div id="orderDoc" class="order-doc"></div></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/config.js"></script>
+<script src="js/products.js"></script>
+<script src="js/store.js"></script>
+<script src="js/closed.js"></script>
+<script src="js/wholesale.js"></script>
+</body>
+</html>
