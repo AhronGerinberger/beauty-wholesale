@@ -87,7 +87,7 @@
       var type = String(r.type || "").trim();
       if (aliases[type]) type = aliases[type];
       if (!type && match) type = match.type;
-      if (cat && subsOf(cat).indexOf(type) === -1) errs.push(type ? "תת קטגוריה \"" + type + "\" לא קיימת ב" + S.CATEGORIES[cat] : "חסרה תת קטגוריה");
+      if (cat && type !== "אחר" && subsOf(cat).indexOf(type) === -1) errs.push(type ? "תת קטגוריה \"" + type + "\" לא קיימת ב" + S.CATEGORIES[cat] : "חסרה תת קטגוריה");
       var wp = toNum(r.wholesalePrice), wmin = toNum(r.wholesaleMin);
       if (isNaN(wp)) errs.push("מחיר סיטונאי לא תקין");
       if (isNaN(wmin) || (wmin !== null && wmin < 1)) errs.push("מינימום סיטונאות לא תקין");

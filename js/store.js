@@ -40,7 +40,13 @@
     saveCart: function (c) { return write(KEY_CART, c); },
 
     /* תתי קטגוריות */
-    groupsOf: function (cat) { return (window.BEAUTY_TAXONOMY || {})[cat] || []; },
+    /* הרשימה הקבועה מ-config.js, ועוד קבוצת "נוספים" עם תתי קטגוריות שהמנהל הוסיף למוצרים */
+    groupsOf: function (cat) {
+      var base = (window.BEAUTY_TAXONOMY || {})[cat] || [], known = {}, extra = [];
+      base.forEach(function (g) { g.subs.forEach(function (t) { known[t] = 1; }); });
+      this.getProducts().forEach(function (p) { if (p.category === cat && p.type && !known[p.type]) { known[p.type] = 1; extra.push(p.type); } });
+      return extra.length ? base.concat([{ group: "נוספים", subs: extra }]) : base;
+    },
     groupOf: function (cat, type) {
       var g = this.groupsOf(cat);
       for (var i = 0; i < g.length; i++) if (g[i].subs.indexOf(type) > -1) return g[i].group;

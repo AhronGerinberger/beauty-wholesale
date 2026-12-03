@@ -86,9 +86,13 @@
       }).join("") + "</optgroup>";
     }).join("");
     if (current && !known) html = '<option selected>' + esc(current) + "</option>" + html;
-    sel.innerHTML = html;
+    sel.innerHTML = html + '<option value="__other">➕ אחר (תת קטגוריה חדשה)</option>';
+    $("#editForm").elements.typeNew.value = "";
+    showTypeNew();
   }
+  function showTypeNew() { $("#typeNewWrap").hidden = $("#editForm").elements.type.value !== "__other"; }
   $("#editForm").elements.category.addEventListener("change", function () { fillTypes(this.value, ""); });
+  $("#editForm").elements.type.addEventListener("change", function () { showTypeNew(); if (this.value === "__other") this.form.elements.typeNew.focus(); });
 
   function openEdit(id) {
     var f = $("#editForm");
@@ -142,7 +146,7 @@
     if (!f.elements.name.value.trim() || !f.elements.brand.value.trim()) { toast("נא למלא שם ומותג"); return; }
     var data = {
       name: f.elements.name.value.trim(), brand: f.elements.brand.value.trim(), category: f.elements.category.value,
-      type: f.elements.type.value.trim(), desc: f.elements.desc.value.trim(), image: editImage,
+      type: f.elements.type.value === "__other" ? (f.elements.typeNew.value.trim() || "אחר") : f.elements.type.value.trim(), desc: f.elements.desc.value.trim(), image: editImage,
       inStock: f.elements.inStock.checked, featured: f.elements.featured.checked,
       wholesalePrice: num(f.elements.wholesalePrice.value), wholesaleMin: num(f.elements.wholesaleMin.value), wholesaleHide: f.elements.wholesaleHide.checked,
       sizes: $$("#sizeRows .r").map(function (r) { return { label: r.querySelector(".s-label").value.trim(), wprice: num(r.querySelector(".s-wprice").value) }; }).filter(function (s) { return s.label; }),
