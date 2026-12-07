@@ -147,6 +147,7 @@
     $("#more").hidden = list.length <= shown.length;
     $("#more").textContent = "הצגת עוד מוצרים (" + (list.length - shown.length) + ")";
     $("#empty").hidden = list.length > 0;
+    if (!all.length) $("#empty").innerHTML = "הקטלוג בהכנה – המוצרים יתווספו בקרוב.";
   }
   function render() { renderFilters(); renderTop(); renderList(); }
   function refresh() { state.limit = PAGE; render(); }
