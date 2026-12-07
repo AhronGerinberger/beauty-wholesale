@@ -336,7 +336,17 @@
     return loadPdf().then(function (h) {
       return h().set({ margin: [8, 8, 10, 8], filename: "הזמנה-" + o.no + ".pdf", image: { type: "jpeg", quality: 0.95 },
         html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }, pagebreak: { mode: ["css", "legacy"], avoid: "tr" } })
-        .from($("#orderDoc")).save();
+        .from($("#orderDoc")).outputPdf("blob").then(function (blob) {
+          var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "הזמנה-" + o.no + ".pdf";
+          document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+          return blob;
+        });
+    });
+  }
+  function toBase64(blob) {
+    return new Promise(function (ok) {
+      if (!blob) { ok(""); return; }
+      var r = new FileReader(); r.onload = function () { ok(String(r.result).split(",")[1] || ""); }; r.onerror = function () { ok(""); }; r.readAsDataURL(blob);
     });
   }
   function printDoc(o) { $("#orderDoc").innerHTML = docHtml(o); window.print(); }
@@ -351,8 +361,10 @@
     if (bad) { step = "lines"; renderDrawer(); toast("מינימום " + minOf(bad.p) + " יח׳ ל" + bad.p.name); return; }
     var btn = f.querySelector("[type=submit]"); btn.disabled = true; btn.textContent = "שולח…";
     last = snapshot();
-    downloadPdf(last).then(function () { return "ok"; }, function () { return "fail"; }).then(function (pdf) {
-      order = []; save(); step = "lines"; closeOrder(); renderList(); showDone(last, pdf);
+    downloadPdf(last).then(function (b) { return { pdf: "ok", blob: b }; }, function () { return { pdf: "fail", blob: null }; }).then(function (res) {
+      var finish = function (sent) { order = []; save(); step = "lines"; closeOrder(); renderList(); showDone(last, res.pdf, sent); };
+      if (!S.server) { finish(null); return; }
+      toBase64(res.blob).then(function (b64) { return S.sendOrder(last, b64); }).then(finish);
     });
   }
   function mailLink(o) {
@@ -360,10 +372,12 @@
     return "mailto:" + encodeURIComponent(to) + "?cc=" + encodeURIComponent(o.biz.email) + "&subject=" + encodeURIComponent("הזמנת סיטונאות " + o.no + " – " + o.biz.business) +
       "&body=" + encodeURIComponent(orderText(o) + "\n\n(טופס ההזמנה ב-PDF מצורף)");
   }
-  function showDone(o, pdf) {
+  function showDone(o, pdf, sent) {
     var ml = mailLink(o);
-    var mailMsg = "<b>שלב אחרון:</b> שלחו את ההזמנה לביוטי" + (ml ? " בוואטסאפ או במייל." : " בוואטסאפ.") + (pdf === "ok" && ml ? " במייל – צרפו את קובץ ה-PDF שירד." : "");
-    $("#doneBody").innerHTML = '<div class="ws-done-in"><div class="ok-ic" aria-hidden="true">✓</div><h2 id="doneTitle">טופס ההזמנה מוכן</h2>' +
+    var got = sent && sent.ok;
+    var mailMsg = got ? "<b>ההזמנה התקבלה אצלנו" + (sent.mailed ? " ונשלחה לחנות במייל" : "") + ".</b> ניצור איתכם קשר בהקדם. אפשר גם לשלוח אותה בוואטסאפ."
+      : (sent ? "<b>לא הצלחנו לשלוח את ההזמנה אוטומטית.</b> " : "") + "<b>שלב אחרון:</b> שלחו את ההזמנה לביוטי" + (ml ? " בוואטסאפ או במייל." : " בוואטסאפ.") + (pdf === "ok" && ml ? " במייל – צרפו את קובץ ה-PDF שירד." : "");
+    $("#doneBody").innerHTML = '<div class="ws-done-in"><div class="ok-ic" aria-hidden="true">✓</div><h2 id="doneTitle">' + (got ? "ההזמנה התקבלה" : "טופס ההזמנה מוכן") + '</h2>' +
       '<p>מספר הזמנה <b>' + esc(o.no) + "</b> · " + o.units + " יח׳" + (o.sum ? " · " + U.money(o.sum) : "") + "</p>" +
       "<p>" + (pdf === "ok" ? "טופס ההזמנה ירד למחשב שלכם כקובץ PDF. " : "") + mailMsg + "</p>" +
       '<div class="ws-done-btns"><a class="btn btn-wa" target="_blank" rel="noopener" href="' + waLink("שלום ביוטי, שולחים הזמנת סיטונאות:\n\n" + orderText(o)) + '">שליחת ההזמנה בוואטסאפ</a>' +

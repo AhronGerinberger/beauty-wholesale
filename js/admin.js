@@ -12,25 +12,51 @@
   function thumb(p) { return p.image ? '<img src="' + esc(p.image) + '" alt="">' : '<div class="ph"><b>' + esc(p.brand) + "</b></div>"; }
 
   /* ---------- login ---------- */
-  function isIn() { try { return sessionStorage.getItem(SESSION) === "1"; } catch (e) { return false; } }
+  function isIn() { if (S.server) return S.hasToken(); try { return sessionStorage.getItem(SESSION) === "1"; } catch (e) { return false; } }
   function keepAdmin() { try { localStorage.setItem("bw_admin_until", String(Date.now() + 12 * 3600e3)); } catch (e) {} }
-  function showDash() { keepAdmin(); renderState(); $("#login").hidden = true; $("#dash").hidden = false; renderList(); fillSettings(); }
+  function showDash() { keepAdmin(); renderState(); if (S.server) { var dn = $(".demo-note"); if (dn) dn.hidden = true; $("#tabOrders").hidden = false; var n = S.getOrders(); if (n) { var c = n.filter(function (x) { return x.status === "new"; }).length; $("#oCount").textContent = c ? "(" + c + ")" : ""; } } $("#login").hidden = true; $("#dash").hidden = false; renderList(); fillSettings(); }
   $("#loginForm").addEventListener("submit", function (e) {
     e.preventDefault();
-    if ($("#pw").value === String(settings.adminPassword)) {
+    var ok, msg = "סיסמה שגויה";
+    if (S.server) { var r = S.login($("#pw").value); ok = r.ok; if (!ok && r.status !== 401 && r.error) msg = r.error; }
+    else ok = $("#pw").value === String(settings.adminPassword);
+    if (ok) {
       try { sessionStorage.setItem(SESSION, "1"); } catch (er) {}
       showDash();
-    } else { $("#loginErr").hidden = false; $("#pw").select(); }
+    } else { $("#loginErr").textContent = msg; $("#loginErr").hidden = false; $("#pw").select(); }
   });
-  $("#logout").addEventListener("click", function () { try { sessionStorage.removeItem(SESSION); localStorage.removeItem("bw_admin_until"); } catch (e) {} location.reload(); });
+  $("#logout").addEventListener("click", function () { S.logout && S.logout(); try { sessionStorage.removeItem(SESSION); localStorage.removeItem("bw_admin_until"); } catch (e) {} location.reload(); });
 
   /* ---------- tabs ---------- */
   $(".a-tabs").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-view]"); if (!b) return;
     $$(".a-tabs button").forEach(function (x) { x.setAttribute("aria-selected", String(x === b)); });
-    $("#view-products").hidden = b.dataset.view !== "products";
-    $("#view-settings").hidden = b.dataset.view !== "settings";
+    ["products", "settings", "orders"].forEach(function (v) { $("#view-" + v).hidden = b.dataset.view !== v; });
+    if (b.dataset.view === "orders") renderOrders();
   });
+
+  /* ---------- orders (מצב שרת) ---------- */
+  var STATUS = { "new": "חדשה", work: "בטיפול", done: "טופלה", cancel: "בוטלה" };
+  function renderOrders() {
+    var list = S.getOrders(), box = $("#oList");
+    if (!list) { box.innerHTML = '<p class="muted">לא הצלחנו לטעון הזמנות. נסו להתחבר מחדש.</p>'; return; }
+    var fresh = list.filter(function (x) { return x.status === "new"; }).length;
+    $("#oCount").textContent = fresh ? "(" + fresh + ")" : "";
+    box.innerHTML = list.map(function (x) {
+      var o = x.order || {}, b = o.biz || {}, d = new Date(x.created).toLocaleString("he-IL", { dateStyle: "short", timeStyle: "short" });
+      return '<details class="o-row ' + esc(x.status) + '"><summary><b>' + esc(o.no || x.id) + "</b><span>" + esc(b.business || "") + "</span><span>" + d + "</span><span>" + (o.units || 0) + " יח׳" +
+        (o.sum ? " · " + U.money(o.sum) : "") + '</span><span class="pill st-' + esc(x.status) + '">' + (STATUS[x.status] || x.status) + "</span></summary>" +
+        '<div class="o-body"><div class="o-biz">' + [["איש קשר", b.contact], ["טלפון", b.phone], ["מייל", b.email], ["ח.פ./ע.מ.", b.bizId], ["כתובת", b.address], ["הערות", b.notes]].filter(function (k) { return k[1]; })
+          .map(function (k) { return "<div><b>" + k[0] + ":</b> " + esc(k[1]) + "</div>"; }).join("") + "</div>" +
+        '<table class="o-items"><tbody>' + (o.items || []).map(function (it) { return "<tr><td>" + esc(it.brand) + " – " + esc(it.name) + (it.opt ? " <small>(" + esc(it.opt) + ")</small>" : "") + "</td><td>× " + it.qty + "</td><td>" + (it.unit !== null && it.unit !== undefined ? U.money(it.total) : "לפי הצעה") + "</td></tr>"; }).join("") + "</tbody></table>" +
+        '<label class="o-st">סטטוס <select data-oid="' + esc(x.id) + '">' + Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (k === x.status ? " selected" : "") + ">" + STATUS[k] + "</option>"; }).join("") + "</select></label></div></details>";
+    }).join("") || '<p class="muted">עדיין אין הזמנות.</p>';
+  }
+  $("#oList").addEventListener("change", function (e) {
+    var s = e.target.closest("select[data-oid]"); if (!s) return;
+    if (S.setOrderStatus(s.dataset.oid, s.value)) { toast("הסטטוס עודכן"); renderOrders(); } else toast("העדכון נכשל");
+  });
+  $("#oRefresh").addEventListener("click", renderOrders);
 
   /* ---------- list ---------- */
   function renderList() {
@@ -178,16 +204,34 @@
   $("#siteToggle").addEventListener("click", function () {
     var closing = !settings.siteClosed;
     if (closing && !confirm("לסגור את האתר (הקמעונאי והסיטונאי) לגולשים? תוכל/י להמשיך לעבוד כמנהל ולפתוח אותו מחדש בלחיצה.")) return;
-    settings = S.getSettings(); settings.siteClosed = closing; S.saveSettings(settings); renderState();
+    settings = S.getSettings(); settings.siteClosed = closing;
+    if (!S.saveSettings(settings)) { toast("השמירה נכשלה – נסו להתחבר מחדש"); settings.siteClosed = !closing; return; }
+    renderState();
     toast(closing ? "האתר נסגר לגולשים" : "✓ האתר נפתח מחדש לגולשים");
   });
 
   /* ---------- settings ---------- */
-  function fillSettings() { var f = $("#settingsForm"); ["whatsapp", "phoneDisplay", "adminPassword", "orderEmail", "wholesaleNote", "closedMessage"].forEach(function (k) { f.elements[k].value = settings[k] || ""; }); }
+  function fillSettings() {
+    var f = $("#settingsForm"); ["whatsapp", "phoneDisplay", "adminPassword", "orderEmail", "wholesaleNote", "closedMessage"].forEach(function (k) { f.elements[k].value = settings[k] || ""; });
+    if (S.server) {
+      f.elements.adminPassword.value = ""; f.elements.adminPassword.required = false; f.elements.adminPassword.type = "password"; f.elements.adminPassword.autocomplete = "new-password";
+      $("#pwLabel").textContent = "סיסמת מנהל חדשה (ריק = ללא שינוי, לפחות 6 תווים)";
+    }
+  }
   $("#settingsForm").addEventListener("submit", function (e) {
     e.preventDefault(); var f = this;
-    ["whatsapp", "phoneDisplay", "adminPassword", "orderEmail", "wholesaleNote", "closedMessage"].forEach(function (k) { settings[k] = f.elements[k].value.trim(); });
-    S.saveSettings(settings); toast("✓ ההגדרות נשמרו");
+    var keys = ["whatsapp", "phoneDisplay", "orderEmail", "wholesaleNote", "closedMessage"];
+    if (!S.server) keys.push("adminPassword");
+    keys.forEach(function (k) { settings[k] = f.elements[k].value.trim(); });
+    if (S.server) {
+      var np = f.elements.adminPassword.value.trim();
+      if (np) {
+        if (np.length < 6) { toast("הסיסמה צריכה להיות לפחות 6 תווים"); return; }
+        if (!S.changePassword(np)) { toast("החלפת הסיסמה נכשלה"); return; }
+        f.elements.adminPassword.value = "";
+      }
+    }
+    if (S.saveSettings(settings)) toast("✓ ההגדרות נשמרו"); else toast("השמירה נכשלה – נסו להתחבר מחדש");
   });
   $("#exportBtn").addEventListener("click", function () {
     var blob = new Blob([JSON.stringify(products, null, 2)], { type: "application/json" });

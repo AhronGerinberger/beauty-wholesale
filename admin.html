@@ -53,6 +53,7 @@
 
     <div class="a-tabs" role="tablist">
       <button role="tab" aria-selected="true" data-view="products">מוצרים</button>
+      <button role="tab" aria-selected="false" data-view="orders" id="tabOrders" hidden>הזמנות <span id="oCount"></span></button>
       <button role="tab" aria-selected="false" data-view="settings">הגדרות</button>
     </div>
 
@@ -71,12 +72,18 @@
       <div class="a-list" id="aList"></div>
     </section>
 
+    <!-- Orders view (server mode) -->
+    <section id="view-orders" hidden>
+      <div class="a-toolbar"><span class="o-title">הזמנות מהאתר</span><button class="btn btn-ghost sm" id="oRefresh" type="button">רענון</button></div>
+      <div class="o-list" id="oList"></div>
+    </section>
+
     <!-- Settings view -->
     <section id="view-settings" hidden>
       <form class="a-card settings" id="settingsForm">
         <label>מספר וואטסאפ לקבלת הזמנות<input name="whatsapp" type="tel" required></label>
         <label>טלפון להצגה באתר<input name="phoneDisplay"></label>
-        <label>סיסמת מנהל<input name="adminPassword" type="text" required></label>
+        <label><span id="pwLabel">סיסמת מנהל</span><input name="adminPassword" type="text" required></label>
                 <label>מייל החנות להזמנות סיטונאות <span class="muted">(מופיע בטופס ההזמנה, והלקוח יכול לשלוח אליו את ההזמנה מתוכנת המייל שלו)</span><input name="orderEmail" type="email" dir="ltr" placeholder="orders@example.com"></label>
         <label>הודעה ללקוחות הסיטונאות (מוצגת בראש האתר ובטופס ההזמנה)<textarea name="wholesaleNote" rows="3"></textarea></label>
         <label>הודעה לגולשים כשהאתר סגור (ריק = הודעת ברירת מחדל)<textarea name="closedMessage" rows="2" placeholder="האתר סגור זמנית לעדכון מוצרים ומחירים. נחזור בקרוב!"></textarea></label>
