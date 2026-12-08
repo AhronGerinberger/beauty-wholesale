@@ -1,7 +1,8 @@
 import { json, bad, readJson, db, getKV } from "./_lib.js";
 
 /* POST /api/order {order, pdf} – הזמנה מהאתר (פתוח לכולם).
-   ההזמנה נשמרת תמיד במסד הנתונים; מייל נשלח אם הוגדר RESEND_API_KEY. */
+   ההזמנה נשמרת תמיד במסד הנתונים; מייל נשלח דרך ה-Gmail של החנות אם הוגדרו MAIL_WEBHOOK_URL ו-MAIL_WEBHOOK_SECRET
+   (הסקריפט: docs/gmail-script.gs). */
 
 const str = (v, n = 300) => (typeof v === "string" ? v.slice(0, n) : "");
 const money = (n) => "₪" + (Number(n) % 1 ? Number(n).toFixed(2) : Number(n));
@@ -33,19 +34,35 @@ function textOf(o) {
     (o.biz.address ? "\nכתובת: " + o.biz.address : "") + (o.biz.notes ? "\nהערות: " + o.biz.notes : "");
 }
 
-async function sendMail(env, { to, subject, text, replyTo, pdf, filename }) {
-  const body = {
-    from: env.MAIL_FROM || "ביוטי סיטונאות <onboarding@resend.dev>",
-    to: [to], subject, text
-  };
-  if (replyTo) body.reply_to = replyTo;
-  if (pdf) body.attachments = [{ filename, content: pdf }];
-  const r = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify(body)
+/* עותק ללקוח נבנה רק מנתוני הקטלוג, כדי שאי אפשר יהיה לשלוח טקסט חופשי מה-Gmail של החנות */
+function customerCopy(o, products) {
+  if (!/^W[0-9-]{5,30}$/.test(o.no)) return null;
+  const lines = [];
+  o.items.forEach((it) => {
+    const p = products.find((x) => x.name === it.name && (x.brand || "") === it.brand);
+    if (!p) return;
+    const opts = [...(p.sizes || []).map((s) => s.label), ...(p.colors || []).map((c) => c.name)].filter((v) => v && it.opt.includes(v));
+    lines.push((lines.length + 1) + ". " + (p.brand ? p.brand + " – " : "") + p.name + (opts.length ? " (" + opts.join(", ") + ")" : "") + " × " + it.qty);
   });
-  return r.ok;
+  if (!lines.length) return null;
+  return {
+    to: o.biz.email,
+    subject: "העתק הזמנה " + o.no + " – ביוטי סיטונאות",
+    text: "תודה על הזמנתך! קיבלנו את ההזמנה ונחזור אליך בהקדם.\n\nמספר הזמנה: " + o.no + "\n\n" + lines.join("\n")
+  };
+}
+
+async function sendMail(env, payload) {
+  const url = String(env.MAIL_WEBHOOK_URL || "").trim();
+  const secret = String(env.MAIL_WEBHOOK_SECRET || "").trim();
+  if (!url.startsWith("https://script.google.com/") || !secret) return false;
+  const r = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+    body: JSON.stringify({ ...payload, secret })
+  });
+  const j = await r.json();
+  return j.ok === true;
 }
 
 export async function onRequestPost({ request, env }) {
@@ -59,21 +76,18 @@ export async function onRequestPost({ request, env }) {
     if (!/^[A-Za-z0-9+/=]*$/.test(pdf) || pdf.length > 3800000) pdf = "";
 
     const d = await db(env);
-    await d.prepare("INSERT OR IGNORE INTO orders (id, created, status, data) VALUES (?, ?, 'new', ?)").bind(o.no, Date.now(), JSON.stringify(o)).run();
+    const ins = await d.prepare("INSERT OR IGNORE INTO orders (id, created, status, data) VALUES (?, ?, 'new', ?)").bind(o.no, Date.now(), JSON.stringify(o)).run();
 
     let mailed = false;
-    if (env.RESEND_API_KEY) {
-      const settings = (await getKV(env, "settings")) || {};
-      const shop = String(env.ORDER_EMAIL || settings.orderEmail || "").trim();
-      const subject = "הזמנת סיטונאות " + o.no + " – " + o.biz.business;
-      const filename = "הזמנה-" + o.no + ".pdf";
-      if (shop) {
-        try { mailed = await sendMail(env, { to: shop, subject, text: textOf(o), replyTo: o.biz.email, pdf, filename }); } catch (e) { mailed = false; }
-      }
-      /* עותק ללקוח – רק אם הוגדר דומיין מאומת ב-Resend (MAIL_FROM) */
-      if (env.MAIL_FROM && env.CUSTOMER_COPY !== "0") {
-        try { await sendMail(env, { to: o.biz.email, subject: "העתק הזמנה " + o.no + " – ביוטי", text: "תודה על הזמנתך! קיבלנו את ההזמנה ונחזור אליך בהקדם.\n\n" + textOf(o), pdf, filename }); } catch (e) {}
-      }
+    const duplicate = !!(ins && ins.meta && ins.meta.changes === 0);   // אותה הזמנה נשלחה שוב – בלי מייל נוסף
+    if (!duplicate && env.MAIL_WEBHOOK_URL) {
+      try {
+        mailed = await sendMail(env, {
+          subject: "הזמנת סיטונאות " + o.no + " – " + o.biz.business,
+          text: textOf(o), replyTo: o.biz.email, pdf, filename: "הזמנה-" + o.no + ".pdf",
+          customer: customerCopy(o, (await getKV(env, "products")) || [])
+        });
+      } catch (e) { mailed = false; }
     }
     return json({ ok: true, mailed });
   } catch (e) { return bad("שגיאת שרת: " + e.message, 500); }

@@ -1,2 +1,4 @@
 User-agent: *
-Disallow: /admin.html
+Disallow: /admin
+
+Sitemap: https://beauty-wholesale-4bw.pages.dev/sitemap.xml

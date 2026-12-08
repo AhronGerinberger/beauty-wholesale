@@ -26,16 +26,25 @@
 |---|---|---|
 | `ADMIN_PASSWORD` | כן | סיסמת הכניסה למסך הניהול (לפחות 8 תווים). אפשר להחליף אותה אחר כך במסך הניהול ← הגדרות. |
 | `SESSION_SECRET` | מומלץ | מחרוזת אקראית ארוכה (למשל 40 תווים), לחתימת כניסת המנהל. |
-| `RESEND_API_KEY` | למייל | מפתח מ-Resend (שלב 4). |
-| `ORDER_EMAIL` | לא | מייל לקבלת הזמנות. אם לא מוגדר – נלקח מההגדרות במסך הניהול (beauti5884@gmail.com). |
-| `MAIL_FROM` | לא | כתובת שולח מדומיין מאומת ב-Resend, למשל `ביוטי סיטונאות <orders@yourdomain.co.il>`. רק עם זה נשלח גם עותק ללקוח. |
+| `MAIL_WEBHOOK_URL` | למייל | כתובת ה-Web app של הסקריפט (שלב 4). |
+| `MAIL_WEBHOOK_SECRET` | למייל | הסוד שהסקריפט מדפיס (שלב 4). |
 
 אחרי הוספת משתנים וחיבור המסד: **Deployments** ← בפריסה האחרונה **Retry deployment** (או דחיפה חדשה ל-GitHub), כדי שהשינויים ייכנסו.
 
-## שלב 4 – שליחת מייל (Resend, חינם)
-1. נרשמים ב-https://resend.com עם המייל של החנות (beauti5884@gmail.com).
-2. **API Keys** ← Create ← מעתיקים את המפתח ל-`RESEND_API_KEY` (שלב 3).
-3. בלי דומיין מאומת, Resend שולח **רק לכתובת שנרשמה בו** – וזה בדיוק מה שצריך להזמנות לחנות. כדי לשלוח גם עותק ללקוחות צריך לאמת דומיין (Domains ב-Resend) ולהגדיר `MAIL_FROM`.
+## שלב 4 – שליחת מייל מה-Gmail של החנות
+1. מחוברים לחשבון של החנות, נכנסים ל-https://script.google.com ← **פרויקט חדש**, ומדביקים את כל התוכן של `docs/gmail-script.gs`.
+2. בוחרים את הפונקציה `setup` ← **הפעלה** ← מאשרים את ההרשאה לשליחת מייל. ביומן ההרצה מופיע הסוד.
+3. **פריסה** ← **פריסה חדשה** ← סוג **אפליקציית אינטרנט** ← הפעלה בשם: **אני** ← למי יש גישה: **כולם** ← מעתיקים את הכתובת.
+4. ב-Cloudflare מוסיפים כסוד את `MAIL_WEBHOOK_URL` ואת `MAIL_WEBHOOK_SECRET`, ופורסים מחדש.
+
+## פריסה דרך GitHub Actions (בלי לתת ל-Cloudflare גישה ל-GitHub)
+1. ב-Cloudflare: **Account API tokens** ← **Create Token** ← Custom: `Account` ← `Cloudflare Pages` ← `Edit`.
+2. ב-GitHub, בריפו ← **Settings** ← **Secrets and variables** ← **Actions**: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
+3. ב-Cloudflare, בפרויקט ← **Settings** ← **Build** ← **Branch control**: מכבים פריסה אוטומטית.
+4. ב-GitHub ← **Settings** ← **Applications** ← Cloudflare Workers and Pages: מסירים את הריפו מרשימת הגישה.
+
+## חיפוש בגוגל
+מוסיפים את כתובת האתר ב-https://search.google.com/search-console , מאמתים בעלות, שולחים את `sitemap.xml` ומבקשים אינדוקס.
 
 ## שלב 5 – בדיקה
 1. נכנסים ל-`https://<הכתובת שלך>/admin.html` עם `ADMIN_PASSWORD`.
