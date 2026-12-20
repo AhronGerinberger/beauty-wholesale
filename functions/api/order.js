@@ -1,4 +1,4 @@
-import { json, bad, readJson, db, getKV, isAdmin, getCustomer, profile } from "./_lib.js";
+import { json, bad, readJson, db, getKV, isAdmin, getCustomer, profile, sendMail } from "./_lib.js";
 
 /* POST /api/order {order, pdf} – הזמנה מהאתר (לקוח מאושר בלבד; פרטי העסק נלקחים מהחשבון).
    ההזמנה נשמרת תמיד במסד הנתונים; מייל נשלח דרך ה-Gmail של החנות אם הוגדרו MAIL_WEBHOOK_URL ו-MAIL_WEBHOOK_SECRET
@@ -50,19 +50,6 @@ function customerCopy(o, products) {
     subject: "העתק הזמנה " + o.no + " – ביוטי סיטונאות",
     text: "תודה על הזמנתך! קיבלנו את ההזמנה ונחזור אליך בהקדם.\n\nמספר הזמנה: " + o.no + "\n\n" + lines.join("\n")
   };
-}
-
-async function sendMail(env, payload) {
-  const url = String(env.MAIL_WEBHOOK_URL || "").trim();
-  const secret = String(env.MAIL_WEBHOOK_SECRET || "").trim();
-  if (!url.startsWith("https://script.google.com/") || !secret) return false;
-  const r = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "text/plain; charset=utf-8" },
-    body: JSON.stringify({ ...payload, secret })
-  });
-  const j = await r.json();
-  return j.ok === true;
 }
 
 export async function onRequestPost({ request, env }) {

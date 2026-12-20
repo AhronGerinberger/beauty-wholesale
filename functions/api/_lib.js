@@ -123,3 +123,33 @@ export async function getCustomer(request, env) {
   if (!row || row.status !== "approved" || !same(m[3], await custSig(env, row.id, m[2], row.hash))) return null;
   return row;
 }
+
+/* ---------- מייל (דרך ה-Gmail של החנות) ---------- */
+export async function sendMail(env, payload) {
+  const url = String(env.MAIL_WEBHOOK_URL || "").trim();
+  const key = String(env.MAIL_WEBHOOK_SECRET || "").trim();
+  if (!url.startsWith("https://script.google.com/") || !key) return false;
+  const r = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+    body: JSON.stringify({ ...payload, secret: key })
+  });
+  const j = await r.json();
+  return j.ok === true;
+}
+
+/* קישור אישור לקוח שנשלח במייל לבעל האתר: חתום, תקף 30 יום */
+export const approveSig = (env, id, exp, hash) => hmac(env, "approve|" + id + "|" + exp + "|" + hash);
+export async function approveLink(env, origin, id, hash) {
+  const exp = String(Date.now() + 30 * 86400e3);
+  return origin + "/api/approve?id=" + id + "&exp=" + exp + "&sig=" + (await approveSig(env, id, exp, hash));
+}
+export async function approveRow(request, env) {
+  if (!secret(env)) return null;
+  const q = new URL(request.url).searchParams;
+  const id = q.get("id") || "", exp = q.get("exp") || "", sig = q.get("sig") || "";
+  if (!/^[a-f0-9]{24}$/.test(id) || !/^\d+$/.test(exp) || Number(exp) < Date.now()) return null;
+  const d = await db(env);
+  const row = await d.prepare("SELECT * FROM customers WHERE id = ?").bind(id).first();
+  return row && same(sig, await approveSig(env, id, exp, row.hash)) ? row : null;
+}
