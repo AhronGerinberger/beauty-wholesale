@@ -100,7 +100,7 @@ export function cleanSettings(input) {
 }
 
 /* ---------- לקוחות ---------- */
-export const cleanUser = (u) => String(u || "").trim().toLowerCase();
+export const cleanUser = (u) => String(u || "").trim().replace(/\s+/g, " ").toLowerCase();
 export async function verifyHash(pw, salt, hash) { return same(await pbkdf2(pw, salt), hash); }
 export const randomId = () => hex(crypto.getRandomValues(new Uint8Array(12)));
 /* הטוקן קשור לסיסמה: איפוס סיסמה מנתק את הלקוח. חסימה נבדקת בכל בקשה. */

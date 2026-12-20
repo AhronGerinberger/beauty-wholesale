@@ -9,9 +9,9 @@ export async function onRequestPost({ request, env }) {
     if (r.error) return r.error;
     const b = r.body || {};
     const username = cleanUser(b.username), password = typeof b.password === "string" ? b.password : "";
-    if (!/^[\p{L}\p{N}._@-]{3,40}$/u.test(username)) return bad("שם משתמש: 3–40 תווים, בלי רווחים");
+    if (!/^[\p{L}\p{N}._@'"׳״ -]{3,40}$/u.test(username)) return bad("שם משתמש: 3–40 תווים (אותיות, מספרים ורווחים)");
     if (password.length < 6 || password.length > 100) return bad("הסיסמה צריכה להיות לפחות 6 תווים");
-    const data = { business: str(b.business, 120), bizId: str(b.bizId, 40), contact: str(b.username, 40), phone: str(b.phone, 40), email: str(b.email, 120), address: str(b.address, 200) };
+    const data = { business: str(b.business, 120), bizId: str(b.bizId, 40), contact: str(b.username, 80).replace(/\s+/g, " "), phone: str(b.phone, 40), email: str(b.email, 120), address: str(b.address, 200) };
     if (!data.business || !data.phone) return bad("נא למלא שם עסק וטלפון");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) return bad("כתובת המייל לא תקינה");
 
