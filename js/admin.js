@@ -12,9 +12,9 @@
   function thumb(p) { return p.image ? '<img src="' + esc(p.image) + '" alt="">' : '<div class="ph"><b>' + esc(p.brand) + "</b></div>"; }
 
   /* ---------- login ---------- */
-  function isIn() { if (S.server) return S.hasToken(); try { return sessionStorage.getItem(SESSION) === "1"; } catch (e) { return false; } }
+  function isIn() { if (S.server) { if (S.hasToken() && !S.locked) return true; S.logout(); return false; } try { return sessionStorage.getItem(SESSION) === "1"; } catch (e) { return false; } }
   function keepAdmin() { try { localStorage.setItem("bw_admin_until", String(Date.now() + 12 * 3600e3)); } catch (e) {} }
-  function showDash() { keepAdmin(); renderState(); if (S.server) { var dn = $(".demo-note"); if (dn) dn.hidden = true; $("#tabOrders").hidden = false; var n = S.getOrders(); if (n) { var c = n.filter(function (x) { return x.status === "new"; }).length; $("#oCount").textContent = c ? "(" + c + ")" : ""; } } $("#login").hidden = true; $("#dash").hidden = false; renderList(); fillSettings(); }
+  function showDash() { keepAdmin(); renderState(); if (S.server) { var dn = $(".demo-note"); if (dn) dn.hidden = true; $("#tabOrders").hidden = false; $("#tabCustomers").hidden = false; renderCustomers(); var n = S.getOrders(); if (n) { var c = n.filter(function (x) { return x.status === "new"; }).length; $("#oCount").textContent = c ? "(" + c + ")" : ""; } } $("#login").hidden = true; $("#dash").hidden = false; renderList(); fillSettings(); }
   $("#loginForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var ok, msg = "סיסמה שגויה";
@@ -22,6 +22,7 @@
     else ok = $("#pw").value === String(settings.adminPassword);
     if (ok) {
       try { sessionStorage.setItem(SESSION, "1"); } catch (er) {}
+      if (S.server) { location.reload(); return; }
       showDash();
     } else { $("#loginErr").textContent = msg; $("#loginErr").hidden = false; $("#pw").select(); }
   });
@@ -31,8 +32,9 @@
   $(".a-tabs").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-view]"); if (!b) return;
     $$(".a-tabs button").forEach(function (x) { x.setAttribute("aria-selected", String(x === b)); });
-    ["products", "settings", "orders"].forEach(function (v) { $("#view-" + v).hidden = b.dataset.view !== v; });
+    ["products", "settings", "orders", "customers"].forEach(function (v) { $("#view-" + v).hidden = b.dataset.view !== v; });
     if (b.dataset.view === "orders") renderOrders();
+    if (b.dataset.view === "customers") renderCustomers();
   });
 
   /* ---------- orders (מצב שרת) ---------- */
@@ -58,11 +60,44 @@
   });
   $("#oRefresh").addEventListener("click", renderOrders);
 
+  /* ---------- customers (מצב שרת) ---------- */
+  var CSTATUS = { pending: ["ממתין לאישור", "new"], approved: ["מאושר", "done"], blocked: ["חסום", "cancel"] };
+  function renderCustomers() {
+    var list = S.getCustomers(), box = $("#cList");
+    if (!list) { box.innerHTML = '<p class="muted">לא הצלחנו לטעון לקוחות. נסו להתחבר מחדש.</p>'; return; }
+    var wait = list.filter(function (c) { return c.status === "pending"; }).length;
+    $("#cCount").textContent = wait ? "(" + wait + ")" : "";
+    list.sort(function (a, b) { return (b.status === "pending") - (a.status === "pending") || b.created - a.created; });
+    box.innerHTML = list.map(function (c) {
+      var st = CSTATUS[c.status] || [c.status, ""];
+      return '<details class="o-row' + (c.status === "pending" ? " new" : "") + '" data-cid="' + esc(c.id) + '"' + (c.status === "pending" ? " open" : "") + "><summary><b>" + esc(c.business) + "</b><span>" + esc(c.contact) + "</span><span>" + esc(c.phone) + "</span><span>" +
+        new Date(c.created).toLocaleDateString("he-IL") + '</span><span class="pill st-' + st[1] + '">' + st[0] + "</span></summary>" +
+        '<div class="o-body"><div class="o-biz">' + [["שם משתמש", c.username], ["מייל", c.email], ["ח.פ./ע.מ.", c.bizId], ["כתובת", c.address]].filter(function (k) { return k[1]; })
+          .map(function (k) { return "<div><b>" + k[0] + ":</b> " + esc(k[1]) + "</div>"; }).join("") + "</div>" +
+        '<div class="c-btns">' + (c.status !== "approved" ? '<button type="button" class="btn btn-primary sm" data-act="approved">אישור</button>' : '<button type="button" class="btn btn-ghost sm" data-act="blocked">חסימה</button>') +
+        '<button type="button" class="btn btn-ghost sm danger" data-act="remove">מחיקה</button>' +
+        '<input type="text" class="c-pw" placeholder="סיסמה חדשה" autocomplete="off"><button type="button" class="btn btn-ghost sm" data-act="password">איפוס סיסמה</button></div></div></details>';
+    }).join("") || '<p class="muted">עדיין אין לקוחות רשומים.</p>';
+  }
+  $("#cList").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-act]"); if (!b) return;
+    var row = b.closest("[data-cid]"), act = b.dataset.act, change = { id: row.dataset.cid }, done = "✓ עודכן";
+    if (act === "remove") { if (!confirm("למחוק את החשבון?")) return; change.remove = true; }
+    else if (act === "password") {
+      change.password = row.querySelector(".c-pw").value.trim();
+      if (change.password.length < 6) { toast("הסיסמה צריכה להיות לפחות 6 תווים"); return; }
+      done = "✓ הסיסמה הוחלפה – מסרו אותה ללקוח";
+    } else change.status = act;
+    if (!S.updateCustomer(change)) { toast("העדכון נכשל"); return; }
+    toast(done); renderCustomers();
+  });
+  $("#cRefresh").addEventListener("click", renderCustomers);
+
   /* ---------- list ---------- */
   function renderList() {
     var q = $("#aSearch").value.trim().toLowerCase(), cat = $("#aCat").value;
     var list = products.filter(function (p) {
-      return (!cat || p.category === cat) && (!q || (p.name + " " + p.brand).toLowerCase().indexOf(q) > -1);
+      return (!cat || p.category === cat) && (!q || (p.name + " " + (p.nameEn || "") + " " + p.brand).toLowerCase().indexOf(q) > -1);
     });
     var hid = products.filter(function (p) { return p.wholesaleHide; }).length;
     var out = products.filter(function (p) { return !p.inStock; }).length;
@@ -124,9 +159,9 @@
     var f = $("#editForm");
     editing = id;
     var p = id ? products.filter(function (x) { return x.id === id; })[0] :
-      { name: "", brand: "", category: $("#aCat").value || "makeup", type: "", image: "", desc: "", sizes: [], colors: [], inStock: true, featured: false };
+      { name: "", nameEn: "", kind: "", pack: "", brand: "", category: $("#aCat").value || "makeup", type: "", image: "", desc: "", sizes: [], colors: [], inStock: true, featured: false };
     $("#editTitle").textContent = id ? "עריכת מוצר" : "מוצר חדש";
-    ["name", "brand", "category", "desc"].forEach(function (k) { f.elements[k].value = p[k] || ""; });
+    ["name", "nameEn", "kind", "pack", "brand", "category", "desc"].forEach(function (k) { f.elements[k].value = p[k] || ""; });
     fillTypes(f.elements.category.value, p.type || "");
     f.elements.inStock.checked = !!p.inStock; f.elements.featured.checked = !!p.featured;
     f.elements.wholesalePrice.value = p.wholesalePrice == null ? "" : p.wholesalePrice;
@@ -171,7 +206,7 @@
     var f = this;
     if (!f.elements.name.value.trim() || !f.elements.brand.value.trim()) { toast("נא למלא שם ומותג"); return; }
     var data = {
-      name: f.elements.name.value.trim(), brand: f.elements.brand.value.trim(), category: f.elements.category.value,
+      name: f.elements.name.value.trim(), nameEn: f.elements.nameEn.value.trim(), kind: f.elements.kind.value.trim(), pack: f.elements.pack.value.trim(), brand: f.elements.brand.value.trim(), category: f.elements.category.value,
       type: f.elements.type.value === "__other" ? (f.elements.typeNew.value.trim() || "אחר") : f.elements.type.value.trim(), desc: f.elements.desc.value.trim(), image: editImage,
       inStock: f.elements.inStock.checked, featured: f.elements.featured.checked,
       wholesalePrice: num(f.elements.wholesalePrice.value), wholesaleMin: num(f.elements.wholesaleMin.value), wholesaleHide: f.elements.wholesaleHide.checked,

@@ -16,7 +16,8 @@ export async function db(env) {
     await env.DB.batch([
       env.DB.prepare("CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)"),
       env.DB.prepare("CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY, type TEXT NOT NULL, data TEXT NOT NULL, created INTEGER NOT NULL)"),
-      env.DB.prepare("CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, created INTEGER NOT NULL, status TEXT NOT NULL, data TEXT NOT NULL)")
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS orders (id TEXT PRIMARY KEY, created INTEGER NOT NULL, status TEXT NOT NULL, data TEXT NOT NULL)"),
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS customers (id TEXT PRIMARY KEY, username TEXT NOT NULL UNIQUE, salt TEXT NOT NULL, hash TEXT NOT NULL, status TEXT NOT NULL, created INTEGER NOT NULL, data TEXT NOT NULL)")
     ]);
     ready = true;
   }
@@ -96,4 +97,29 @@ export function cleanSettings(input) {
   SETTING_KEYS.forEach((k) => { if (typeof input[k] === "string") out[k] = input[k].slice(0, 2000); });
   out.siteClosed = input.siteClosed === true;
   return out;
+}
+
+/* ---------- לקוחות ---------- */
+export const cleanUser = (u) => String(u || "").trim().toLowerCase();
+export async function verifyHash(pw, salt, hash) { return same(await pbkdf2(pw, salt), hash); }
+export const randomId = () => hex(crypto.getRandomValues(new Uint8Array(12)));
+/* הטוקן קשור לסיסמה: איפוס סיסמה מנתק את הלקוח. חסימה נבדקת בכל בקשה. */
+const custSig = (env, id, exp, hash) => hmac(env, "cust|" + id + "|" + exp + "|" + hash);
+export async function makeCustomerToken(env, row, hours = 12) {
+  const exp = String(Date.now() + hours * 3600e3);
+  return "c." + row.id + "." + exp + "." + (await custSig(env, row.id, exp, row.hash));
+}
+export function profile(row) {
+  let d = {}; try { d = JSON.parse(row.data) || {}; } catch (e) {}
+  return { ...d, username: row.username };
+}
+export async function getCustomer(request, env) {
+  if (!secret(env)) return null;
+  const h = request.headers.get("Authorization") || "";
+  const m = /^Bearer c\.([a-f0-9]{24})\.(\d+)\.([a-f0-9]{64})$/.exec(h);
+  if (!m || Number(m[2]) < Date.now()) return null;
+  const d = await db(env);
+  const row = await d.prepare("SELECT * FROM customers WHERE id = ?").bind(m[1]).first();
+  if (!row || row.status !== "approved" || !same(m[3], await custSig(env, row.id, m[2], row.hash))) return null;
+  return row;
 }

@@ -191,3 +191,5 @@ body.admin { --hair: #ECDFE5; background: #fff; min-height: 100dvh; color: var(-
 .o-st { display: flex !important; align-items: center; gap: 10px; }
 .o-st select { width: auto !important; }
 @media (max-width: 640px) { .o-row summary { grid-template-columns: 1fr auto; } .o-row summary span:nth-of-type(2), .o-row summary span:nth-of-type(3) { grid-column: 1 / -1; } }
+.c-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.c-btns .c-pw { height: 36px; border: 1px solid var(--hair); border-radius: 4px; padding: 0 10px; font: inherit; margin-inline-start: auto; width: 160px; }

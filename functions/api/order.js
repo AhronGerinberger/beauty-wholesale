@@ -1,6 +1,6 @@
-import { json, bad, readJson, db, getKV } from "./_lib.js";
+import { json, bad, readJson, db, getKV, isAdmin, getCustomer, profile } from "./_lib.js";
 
-/* POST /api/order {order, pdf} – הזמנה מהאתר (פתוח לכולם).
+/* POST /api/order {order, pdf} – הזמנה מהאתר (לקוח מאושר בלבד; פרטי העסק נלקחים מהחשבון).
    ההזמנה נשמרת תמיד במסד הנתונים; מייל נשלח דרך ה-Gmail של החנות אם הוגדרו MAIL_WEBHOOK_URL ו-MAIL_WEBHOOK_SECRET
    (הסקריפט: docs/gmail-script.gs). */
 
@@ -69,7 +69,14 @@ export async function onRequestPost({ request, env }) {
   try {
     const r = await readJson(request, 4500000);
     if (r.error) return r.error;
-    const o = clean(r.body && r.body.order);
+    const customer = await getCustomer(request, env);
+    if (!customer && !(await isAdmin(request, env))) return bad("נדרשת התחברות", 401);
+    const raw = r.body && r.body.order;
+    if (customer && raw && typeof raw === "object") {
+      const me = profile(customer);
+      raw.biz = { ...(raw.biz || {}), business: me.business, bizId: me.bizId, contact: me.contact, phone: me.phone, email: me.email };
+    }
+    const o = clean(raw);
     if (!o) return bad("פרטי ההזמנה לא תקינים");
     let pdf = typeof (r.body && r.body.pdf) === "string" ? r.body.pdf : "";
     if (pdf.startsWith("data:")) pdf = pdf.slice(pdf.indexOf(",") + 1);

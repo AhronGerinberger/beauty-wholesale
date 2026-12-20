@@ -7,13 +7,16 @@
 
   /* עמודות הקובץ. כל עמודה מקבלת גם כמה שמות חלופיים, כדי שקובץ שנכתב קצת אחרת עדיין ייקרא */
   var COLS = [
-    { key: "name", title: "שם המוצר", alt: ["שם", "מוצר", "name"] },
+    { key: "name", title: "שם המוצר בעברית", alt: ["שם המוצר", "שם", "מוצר", "שם בעברית", "name"] },
+    { key: "nameEn", title: "שם המוצר באנגלית", alt: ["שם באנגלית", "english name", "name en"] },
+    { key: "kind", title: "סוג", alt: ["kind"] },
+    { key: "pack", title: "אריזה", alt: ["pack", "packaging"] },
+    { key: "sizes", title: "גודל", alt: ["גדלים", "sizes", "size"] },
     { key: "brand", title: "מותג", alt: ["brand"] },
     { key: "category", title: "קטגוריה", alt: ["category"] },
-    { key: "type", title: "תת קטגוריה", alt: ["סוג", "סוג מוצר", "type", "subcategory"] },
+    { key: "type", title: "תת קטגוריה", alt: ["סוג מוצר", "type", "subcategory"] },
     { key: "wholesalePrice", title: "מחיר סיטונאי", alt: ["מחיר", "סיטונאי", "מחיר סיטונאות", "price", "wholesale"] },
     { key: "wholesaleMin", title: "מינימום להזמנה", alt: ["מינימום סיטונאות", "מינימום", "כמות מינימום", "min"] },
-    { key: "sizes", title: "גדלים", alt: ["גודל", "sizes"] },
     { key: "colors", title: "גוונים", alt: ["גוון", "צבעים", "colors"] },
     { key: "image", title: "קישור לתמונה", alt: ["תמונה", "image"] },
     { key: "desc", title: "תיאור", alt: ["desc", "description"] },
@@ -97,11 +100,11 @@
       seen[k] = idx + 2;
       pending.push({
         row: idx + 2, errs: errs, warn: warn, match: match,
-        data: { name: r.name, brand: r.brand, category: cat, type: type,
+        data: { name: r.name, nameEn: String(r.nameEn || ""), kind: String(r.kind || ""), pack: String(r.pack || ""), brand: r.brand, category: cat, type: type,
           sizes: sizes, colors: colors, image: r.image ? String(r.image).trim() : "", desc: r.desc ? String(r.desc) : "",
           inStock: yes(r.inStock, true), featured: yes(r.featured, false),
           wholesalePrice: isNaN(wp) ? null : wp, wholesaleMin: isNaN(wmin) ? null : wmin,
-          _has: { sizes: !!sizes.length, colors: !!colors.length,
+          _has: { nameEn: !!r.nameEn, kind: !!r.kind, pack: !!r.pack, sizes: !!sizes.length, colors: !!colors.length,
             image: !!r.image, desc: !!r.desc, wholesalePrice: wp !== null, wholesaleMin: wmin !== null, inStock: norm(r.inStock) !== "", featured: norm(r.featured) !== "" } }
       });
     });
@@ -134,10 +137,10 @@
         var p = products.filter(function (q) { return q.id === x.match.id; })[0]; if (!p) return;
         /* בעדכון – משנים רק שדות שמולאו בקובץ, כך שתא ריק לא מוחק מידע קיים */
         p.category = d.category; p.type = d.type;
-        ["wholesalePrice", "wholesaleMin", "sizes", "colors", "image", "desc", "inStock", "featured"].forEach(function (k) { if (has[k]) p[k] = d[k]; });
+        ["nameEn", "kind", "pack", "wholesalePrice", "wholesaleMin", "sizes", "colors", "image", "desc", "inStock", "featured"].forEach(function (k) { if (has[k]) p[k] = d[k]; });
         updated++;
       } else {
-        products.unshift({ id: "p-" + stamp + "-" + i, name: d.name, brand: d.brand, category: d.category, type: d.type, image: d.image, gallery: [],
+        products.unshift({ id: "p-" + stamp + "-" + i, name: d.name, nameEn: d.nameEn, kind: d.kind, pack: d.pack, brand: d.brand, category: d.category, type: d.type, image: d.image, gallery: [],
           desc: d.desc, wholesalePrice: d.wholesalePrice, wholesaleMin: d.wholesaleMin, sizes: d.sizes, colors: d.colors, inStock: d.inStock, featured: d.featured });
         added++;
       }
@@ -178,9 +181,9 @@
   /* ---------- קובץ דוגמה וייצוא ---------- */
   function rowOf(p) {
     var o = {};
-    o["שם המוצר"] = p.name; o["מותג"] = p.brand; o["קטגוריה"] = S.CATEGORIES[p.category] || ""; o["תת קטגוריה"] = p.type || "";
+    o["שם המוצר בעברית"] = p.name; o["שם המוצר באנגלית"] = p.nameEn || ""; o["סוג"] = p.kind || ""; o["אריזה"] = p.pack || ""; o["מותג"] = p.brand; o["קטגוריה"] = S.CATEGORIES[p.category] || ""; o["תת קטגוריה"] = p.type || "";
     o["מחיר סיטונאי"] = p.wholesalePrice == null ? "" : p.wholesalePrice; o["מינימום להזמנה"] = p.wholesaleMin == null ? "" : p.wholesaleMin;
-    o["גדלים"] = (p.sizes || []).map(function (s) {
+    o["גודל"] = (p.sizes || []).map(function (s) {
       var b = s.wprice != null && s.wprice !== "" ? s.wprice : "";
       return s.label + (b !== "" ? "=" + b : "");
     }).join("; ");
@@ -193,15 +196,16 @@
     lib().then(function (X) {
       var head = COLS.map(function (c) { return c.title; });
       var ws = X.utils.json_to_sheet(products.map(rowOf), { header: head });
-      ws["!cols"] = [28, 16, 10, 18, 11, 12, 26, 30, 28, 30, 8, 8].map(function (w) { return { wch: w }; });
+      ws["!cols"] = [28, 28, 18, 16, 22, 16, 10, 18, 11, 12, 30, 28, 30, 8, 8].map(function (w) { return { wch: w }; });
       var lists = [["קטגוריה", "קבוצה", "תת קטגוריה"]];
       Object.keys(S.CATEGORIES).forEach(function (cat) { S.groupsOf(cat).forEach(function (g) { g.subs.forEach(function (t) { lists.push([S.CATEGORIES[cat], g.group, t]); }); }); });
       var ws2 = X.utils.aoa_to_sheet(lists); ws2["!cols"] = [{ wch: 10 }, { wch: 14 }, { wch: 22 }];
       var help = [["איך ממלאים"],
-        ["כל שורה בגיליון \"מוצרים\" היא מוצר אחד. חובה: שם המוצר, מותג, קטגוריה, תת קטגוריה."],
+        ["כל שורה בגיליון \"מוצרים\" היא מוצר אחד. חובה: שם המוצר בעברית, מותג, קטגוריה, תת קטגוריה."],
+        ["סוג: תיאור קצר של המוצר (למשל או דה פרפיום). אריזה: למשל בקבוק ספריי, שפופרת. אלה מוצגים מתחת לתמונה."],
         ["קטגוריה: איפור / בישום / טיפוח. תת קטגוריה: רק מהרשימה בגיליון \"תתי קטגוריות\"."],
         ["מחיר סיטונאי: מספר בלבד, בלי ₪ (למשל 85). מינימום להזמנה: כמות יחידות מינימלית (ריק = 1)."],
-        ["גדלים: מפרידים ב-; ואפשר מחיר סיטונאי לכל גודל עם = . לדוגמה: 30 מ\"ל=250; 50 מ\"ל=320"],
+        ["גודל: למשל 100 מ\"ל. לכמה גדלים מפרידים ב-; ואפשר מחיר סיטונאי לכל גודל עם = . לדוגמה: 30 מ\"ל=250; 50 מ\"ל=320"],
         ["גוונים: מפרידים ב-; ואפשר קוד צבע עם = . לדוגמה: Ruby=#9B1B30; Nude=#D9A38A"],
         ["במלאי: כן / לא (ריק = כן). מומלץ: כן = המוצר יופיע ראשון."],
         ["תמונה: קישור לתמונה באינטרנט. אפשר גם להשאיר ריק ולהעלות תמונה אחר כך בעריכת המוצר."],
@@ -215,8 +219,8 @@
     }, libFail);
   }
   var SAMPLE = [
-    { name: "Ultra Matte – שפתון נוזלי", brand: "MAC", category: "makeup", type: "שפתונים", wholesalePrice: 85, wholesaleMin: 6, sizes: [], colors: [{ name: "Ruby", hex: "#9B1B30" }, { name: "Nude", hex: "#C98F7C" }], image: "", desc: "", inStock: true, featured: false },
-    { name: "Good Girl – או דה פרפיום", brand: "Carolina Herrera", category: "perfume", type: "בשמים לאישה", sizes: [{ label: "50 מ\"ל", wprice: 300 }, { label: "80 מ\"ל", wprice: 410 }], colors: [], image: "", desc: "", inStock: true, featured: true }
+    { name: "שפתון נוזלי מט", nameEn: "Ultra Matte Liquid Lipstick", kind: "שפתון נוזלי", pack: "שפופרת", brand: "MAC", category: "makeup", type: "שפתונים", wholesalePrice: 85, wholesaleMin: 6, sizes: [], colors: [{ name: "Ruby", hex: "#9B1B30" }, { name: "Nude", hex: "#C98F7C" }], image: "", desc: "", inStock: true, featured: false },
+    { name: "גוד גירל", nameEn: "Good Girl", kind: "או דה פרפיום", pack: "בקבוק ספריי", brand: "Carolina Herrera", category: "perfume", type: "בשמים לאישה", sizes: [{ label: "50 מ\"ל", wprice: 300 }, { label: "80 מ\"ל", wprice: 410 }], colors: [], image: "", desc: "", inStock: true, featured: true }
   ];
 
   /* ---------- חיבור לממשק ---------- */

@@ -33,7 +33,7 @@
       <img src="images/logo-mark.svg" alt="ביוטי" class="a-logo">
       <span class="a-title">ניהול אתר הסיטונאות</span>
       <div class="a-actions">
-        <a href="index.html" target="_blank" class="btn btn-ghost sm">צפייה באתר הסיטונאות ↗</a>
+        <a href="index.html" target="_blank" rel="opener" class="btn btn-ghost sm">צפייה באתר הסיטונאות ↗</a>
         <button class="btn btn-ghost sm" id="logout">יציאה</button>
       </div>
     </div>
@@ -54,8 +54,15 @@
     <div class="a-tabs" role="tablist">
       <button role="tab" aria-selected="true" data-view="products">מוצרים</button>
       <button role="tab" aria-selected="false" data-view="orders" id="tabOrders" hidden>הזמנות <span id="oCount"></span></button>
+      <button role="tab" aria-selected="false" data-view="customers" id="tabCustomers" hidden>לקוחות <span id="cCount"></span></button>
       <button role="tab" aria-selected="false" data-view="settings">הגדרות</button>
     </div>
+
+    <!-- Customers view -->
+    <section id="view-customers" hidden>
+      <div class="a-toolbar"><button type="button" class="btn btn-ghost sm" id="cRefresh">רענון</button></div>
+      <div id="cList"></div>
+    </section>
 
     <!-- Products view -->
     <section id="view-products">
@@ -116,7 +123,12 @@
         <label class="small">או קישור לתמונה<input name="image" dir="ltr"></label>
       </div>
       <div class="edit-fields">
-        <label>שם המוצר<input name="name" required></label>
+        <label>שם המוצר בעברית<input name="name" required></label>
+        <label>שם המוצר באנגלית<input name="nameEn" dir="ltr"></label>
+        <div class="two">
+          <label>סוג<input name="kind" maxlength="60" placeholder="למשל: או דה פרפיום"></label>
+          <label>אריזה<input name="pack" maxlength="60" placeholder="למשל: בקבוק ספריי"></label>
+        </div>
         <div class="two">
           <label>מותג<input name="brand" required list="brandList"></label>
           <label>קטגוריה<select name="category"><option value="makeup">איפור</option><option value="perfume">בישום</option><option value="skincare">טיפוח</option></select></label>
@@ -141,7 +153,7 @@
     </fieldset>
 
     <fieldset class="rows">
-      <legend>גדלים <span class="muted">(מחיר סיטונאי לגודל – לא חובה; אם ריק, יחול המחיר הסיטונאי של המוצר)</span></legend>
+      <legend>גודל <span class="muted">(מחיר סיטונאי לגודל – לא חובה; אם ריק, יחול המחיר הסיטונאי של המוצר)</span></legend>
       <div class="r size head" aria-hidden="true"><span>גודל</span><span>מחיר סיטונאי</span><span></span></div>
       <div id="sizeRows"></div>
       <button type="button" class="btn btn-ghost sm" id="addSize">+ הוספת גודל</button>
@@ -174,7 +186,7 @@
       <li><b>מורידים קובץ דוגמה</b> – עם העמודות הנכונות ורשימת תתי הקטגוריות.
         <div class="row-btns"><button type="button" class="btn btn-ghost sm" id="xlTemplate">הורדת קובץ דוגמה</button>
         <button type="button" class="btn btn-ghost sm" id="xlExport">ייצוא כל המוצרים לאקסל</button></div></li>
-      <li><b>ממלאים</b> – כל שורה היא מוצר. חובה: שם, מותג, קטגוריה ותת קטגוריה. מחיר סיטונאי, גדלים וגוונים – לא חובה.</li>
+      <li><b>ממלאים</b> – כל שורה היא מוצר. חובה: שם בעברית, מותג, קטגוריה ותת קטגוריה. שם באנגלית, סוג, אריזה, גודל, מחיר וגוונים – לא חובה.</li>
       <li><b>מעלים את הקובץ</b> – לפני השמירה תוצג רשימה לבדיקה.
         <label class="xl-drop" id="xlDrop"><input type="file" id="xlFile" accept=".xlsx,.xls,.csv" hidden>
           <span class="btn btn-primary sm">בחירת קובץ אקסל</span><span class="muted">או גוררים אותו לכאן · xlsx / csv</span>

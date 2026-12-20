@@ -19,7 +19,9 @@
      כשהאתר רץ על שרת עם /api (Cloudflare Pages Functions) – הנתונים נשמרים במסד הנתונים בשרת ומשותפים לכל הגולשים.
      אם אין שרת (הרצה מקומית / GitHub Pages) – חוזרים אוטומטית לשמירה בדפדפן (מצב הדגמה). */
   var TOKEN_KEY = "bw_admin_token";
-  function token() { try { return sessionStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; } }
+  var CUST_KEY = "bw_cust_token";
+  function get(k) { try { return sessionStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function token() { return get(TOKEN_KEY) || get(CUST_KEY); }
   function call(method, path, body, auth) {
     try {
       var x = new XMLHttpRequest();
@@ -32,11 +34,11 @@
       return { ok: x.status >= 200 && x.status < 300 && !!j, status: x.status, json: j };
     } catch (e) { return { ok: false, status: 0, json: null }; }
   }
-  var remote = null, srv = false;
+  var remote = null, srv = false, locked = false, me = null;
   (function () {
     if (!/^https?:$/.test(location.protocol)) return;
-    var r = call("GET", "/data");
-    if (r.ok && r.json && r.json.ok === true) { srv = true; remote = { products: r.json.products, settings: r.json.settings || {} }; }
+    var r = call("GET", "/data", undefined, true);
+    if (r.ok && r.json && r.json.ok === true) { srv = true; locked = !!r.json.locked; me = r.json.customer || null; remote = { products: r.json.products, settings: r.json.settings || {} }; }
   })();
   /* תמונות שהועלו מהמחשב (data:) עוברות לשרת, ובמוצר נשמר רק קישור אליהן */
   function uploadImages(list) {
@@ -55,6 +57,8 @@
     CATEGORIES: { makeup: "איפור", perfume: "בישום", skincare: "טיפוח" },
 
     server: srv,
+    locked: locked,      // שרת, ואין התחברות תקפה – האתר נעול
+    me: me,              // פרטי הלקוח המחובר
 
     getProducts: function () {
       var saved = srv ? clone(remote.products) : read(KEY_PRODUCTS);
@@ -95,14 +99,25 @@
       if (r.ok && r.json.token) { try { sessionStorage.setItem(TOKEN_KEY, r.json.token); } catch (e) {} return { ok: true }; }
       return { ok: false, status: r.status, error: r.json && r.json.error };
     },
-    hasToken: function () { return !!token(); },
+    hasToken: function () { return !!get(TOKEN_KEY); },
+
+    /* ---- לקוחות ---- */
+    register: function (data) { var r = call("POST", "/register", data); return { ok: r.ok, error: r.json && r.json.error }; },
+    customerLogin: function (username, password) {
+      var r = call("POST", "/customer-login", { username: username, password: password });
+      if (r.ok && r.json.token) { try { sessionStorage.setItem(CUST_KEY, r.json.token); sessionStorage.removeItem(TOKEN_KEY); } catch (e) {} return { ok: true }; }
+      return { ok: false, error: r.json && r.json.error };
+    },
+    customerLogout: function () { try { sessionStorage.removeItem(CUST_KEY); } catch (e) {} },
+    getCustomers: function () { var r = call("GET", "/customers", undefined, true); return r.ok ? r.json.customers : null; },
+    updateCustomer: function (change) { return call("PATCH", "/customers", change, true).ok; },
     logout: function () { try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) {} },
     changePassword: function (pw) { var r = call("PUT", "/password", { password: pw }, true); return r.ok; },
     getOrders: function () { var r = call("GET", "/orders", undefined, true); return r.ok ? r.json.orders : null; },
     setOrderStatus: function (id, status) { return call("PATCH", "/orders", { id: id, status: status }, true).ok; },
     /* שליחת הזמנה לשרת (נשמרת ונשלחת במייל לחנות). pdfBase64 – אופציונלי */
     sendOrder: function (order, pdfBase64) {
-      return fetch("/api/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order: order, pdf: pdfBase64 || "" }) })
+      return fetch("/api/order", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token() }, body: JSON.stringify({ order: order, pdf: pdfBase64 || "" }) })
         .then(function (r) { return r.json().then(function (j) { return { ok: r.ok && j.ok, mailed: !!j.mailed }; }); })
         .catch(function () { return { ok: false, mailed: false }; });
     },
