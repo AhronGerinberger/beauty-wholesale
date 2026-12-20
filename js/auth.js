@@ -31,7 +31,7 @@
     '<form id="authUp" novalidate hidden>' +
       field("business", "שם העסק", 'autocomplete="organization"') +
       field("bizId", "ח.פ / עוסק מורשה", 'inputmode="numeric"', true) +
-      field("contact", "איש קשר", 'autocomplete="name"') +
+
       field("phone", "טלפון", 'type="tel" autocomplete="tel"') +
       field("email", "מייל", 'type="email" dir="ltr" autocomplete="email"') +
       field("address", "כתובת לאספקה", 'autocomplete="street-address"', true) +

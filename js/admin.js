@@ -70,7 +70,7 @@
     list.sort(function (a, b) { return (b.status === "pending") - (a.status === "pending") || b.created - a.created; });
     box.innerHTML = list.map(function (c) {
       var st = CSTATUS[c.status] || [c.status, ""];
-      return '<details class="o-row' + (c.status === "pending" ? " new" : "") + '" data-cid="' + esc(c.id) + '"' + (c.status === "pending" ? " open" : "") + "><summary><b>" + esc(c.business) + "</b><span>" + esc(c.contact) + "</span><span>" + esc(c.phone) + "</span><span>" +
+      return '<details class="o-row' + (c.status === "pending" ? " new" : "") + '" data-cid="' + esc(c.id) + '"' + (c.status === "pending" ? " open" : "") + "><summary><b>" + esc(c.business) + "</b><span>" + esc(c.username) + "</span><span>" + esc(c.phone) + "</span><span>" +
         new Date(c.created).toLocaleDateString("he-IL") + '</span><span class="pill st-' + st[1] + '">' + st[0] + "</span></summary>" +
         '<div class="o-body"><div class="o-biz">' + [["שם משתמש", c.username], ["מייל", c.email], ["ח.פ./ע.מ.", c.bizId], ["כתובת", c.address]].filter(function (k) { return k[1]; })
           .map(function (k) { return "<div><b>" + k[0] + ":</b> " + esc(k[1]) + "</div>"; }).join("") + "</div>" +

@@ -284,7 +284,7 @@
       $("#checkout").innerHTML = sumHtml +
         '<form class="checkout ws-form" id="bizForm" novalidate>' +
         f("business", "שם העסק", 'autocomplete="organization"', true) +
-        '<div class="two">' + f("bizId", "ח.פ / עוסק מורשה", 'inputmode="numeric"') + f("contact", "איש קשר", 'autocomplete="name"', true) + "</div>" +
+        '<div class="two">' + f("bizId", "ח.פ / עוסק מורשה", 'inputmode="numeric"') + (S.me ? "" : f("contact", "איש קשר", 'autocomplete="name"', true)) + "</div>" +
         '<div class="two">' + f("phone", "טלפון", 'type="tel" inputmode="tel" autocomplete="tel"', true) + f("email", "מייל (לקבלת העתק)", 'type="email" dir="ltr" autocomplete="email"', true) + "</div>" +
         f("address", "כתובת לאספקה", 'autocomplete="street-address"') +
         '<label>הערות להזמנה<textarea name="notes" rows="2">' + esc(biz.notes || "") + "</textarea></label>" +
