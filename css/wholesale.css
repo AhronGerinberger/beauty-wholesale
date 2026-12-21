@@ -103,7 +103,7 @@ body.ws { background: #fff; }
 .wgrid { --cols: 4; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 34px 22px; margin-top: 22px; }
 .wc { display: flex; flex-direction: column; min-width: 0; }
 .wc-img { position: relative; aspect-ratio: 1; background: #fff; border-bottom: 1px solid var(--hair); padding: 14px; margin-bottom: 14px; }
-.wc-img img { width: 100%; height: 100%; object-fit: contain; transition: transform .35s; }
+.wc-img img { position: absolute; top: 14px; left: 14px; width: calc(100% - 28px); height: calc(100% - 28px); object-fit: contain; transition: transform .35s; }
 .wc:hover .wc-img img { transform: scale(1.04); }
 .wc-img .ph b { font-size: .7rem; }
 .wc-badge { position: absolute; top: 0; inset-inline-start: 0; background: var(--ink); color: #fff; font-size: .72rem; padding: 3px 9px; }
@@ -138,13 +138,11 @@ body.ws { background: #fff; }
 .wc-name button { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: inherit; text-transform: inherit; cursor: pointer; }
 .wc-en { font-size: .78rem; color: var(--muted); text-align: right; unicode-bidi: isolate; overflow-wrap: anywhere; }
 .wc-facts { margin: 2px 0 0; display: grid; gap: 1px; font-size: .78rem; }
-.wc-facts div { display: flex; gap: 4px; }
-.wc-facts dt { color: var(--muted); flex: none; }
-.wc-facts dd { margin: 0; overflow-wrap: anywhere; }
+.wc-facts div { overflow-wrap: anywhere; }
 .ws-modal#varModal { width: min(920px, 100% - 24px); }
 .ws-view { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 26px; padding: 22px; }
-.ws-view-img { aspect-ratio: 1; align-self: start; }
-.ws-view-img img { width: 100%; height: 100%; object-fit: contain; }
+.ws-view-img { position: relative; aspect-ratio: 1; align-self: start; }
+.ws-view-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .ws-view-info { display: flex; flex-direction: column; gap: 8px; padding-top: 36px; min-width: 0; }
 .ws-view-info h2 { margin: 0; font-weight: 500; font-size: 1.5rem; line-height: 1.3; }
 .ws-view-info .wc-en { font-size: .95rem; }

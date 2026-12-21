@@ -132,8 +132,8 @@
   /* פרטי המוצר: סוג, אריזה, גודל */
   function sizeText(p) { return (p.sizes || []).map(function (s) { return s.label; }).join(" / "); }
   function facts(p, extra) {
-    var rows = [["סוג", p.kind], ["אריזה", p.pack], ["גודל", sizeText(p)]].concat(extra || []).filter(function (r) { return r[1]; });
-    return rows.length ? '<dl class="wc-facts">' + rows.map(function (r) { return "<div><dt>" + r[0] + ":</dt><dd><bdi>" + esc(r[1]) + "</bdi></dd></div>"; }).join("") + "</dl>" : "";
+    var rows = [p.kind, p.pack, sizeText(p)].concat(extra || []).filter(Boolean);
+    return rows.length ? '<div class="wc-facts">' + rows.map(function (v) { return "<div><bdi>" + esc(v) + "</bdi></div>"; }).join("") + "</div>" : "";
   }
   function nameEn(p) { return p.nameEn ? '<div class="wc-en" dir="ltr">' + esc(p.nameEn) + "</div>" : ""; }
 
@@ -231,7 +231,7 @@
     $("#varBody").innerHTML = '<div class="ws-view"><div class="ws-view-img">' + img(p) + '</div><div class="ws-view-info">' +
       '<div class="wc-brand">' + esc(p.brand) + '</div><h2 id="varTitle">' + esc(p.name) + "</h2>" + nameEn(p) +
       '<div class="ws-view-price">' + (from === null ? '<span class="tbd">מחיר לפי הצעה</span>' : "<b>" + U.money(from) + "</b><small>סיטונאי ליח׳</small>") + "</div>" +
-      facts(p, [["תת קטגוריה", p.type]]) + (p.desc ? '<p class="ws-view-desc">' + esc(p.desc) + "</p>" : "") +
+      facts(p, [p.type]) + (p.desc ? '<p class="ws-view-desc">' + esc(p.desc) + "</p>" : "") +
       (min > 1 ? '<p class="ws-min">מינימום ' + min + " יח׳</p>" : "") +
       (p.inStock ? rows : '<p class="ws-oos">אזל מהמלאי</p>') + "</div></div>";
     $("#varModal").showModal();
