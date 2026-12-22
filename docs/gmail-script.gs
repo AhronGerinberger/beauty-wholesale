@@ -32,7 +32,9 @@ function doPost(e) {
 
     if (CUSTOMER_COPY && data.customer && underDailyLimit()) {
       try {
-        MailApp.sendEmail({ to: data.customer.to, subject: data.customer.subject, body: data.customer.text, name: 'ביוטי סיטונאות', replyTo: SHOP_EMAIL });
+        var copy = { to: data.customer.to, subject: data.customer.subject, body: data.customer.text, name: 'ביוטי סיטונאות', replyTo: SHOP_EMAIL };
+        if (mail.attachments) copy.attachments = mail.attachments;   // גם הלקוח מקבל את טופס ההזמנה ב-PDF
+        MailApp.sendEmail(copy);
       } catch (err) {}
     }
     return reply(true);
