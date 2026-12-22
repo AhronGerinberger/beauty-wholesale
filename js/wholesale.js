@@ -370,7 +370,7 @@
     $("#orderDoc").innerHTML = docHtml(o);
     return loadPdf().then(function (h) {
       return h().set({ margin: [8, 8, 10, 8], filename: "הזמנה-" + o.no + ".pdf", image: { type: "jpeg", quality: 0.95 },
-        html2canvas: { scale: 2, useCORS: true }, jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }, pagebreak: { mode: ["css", "legacy"], avoid: "tr" } })
+        html2canvas: { scale: 2, useCORS: true, scrollX: 0, scrollY: 0 /* אחרת גלילה בדף מזיזה וחותכת את הטופס */ },jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }, pagebreak: { mode: ["css", "legacy"], avoid: "tr" } })
         .from($("#orderDoc")).outputPdf("blob").then(function (blob) {
           if (!silent) saveBlob(blob, o);
           return blob;
