@@ -91,7 +91,7 @@ export async function readJson(request, maxBytes) {
 }
 
 /* הגדרות שמותר לשמור, ומה מהן ציבורי */
-export const SETTING_KEYS = ["whatsapp", "phoneDisplay", "orderEmail", "wholesaleNote", "closedMessage"];
+export const SETTING_KEYS = ["whatsapp", "phoneDisplay", "orderEmail", "wholesaleNote", "closedMessage", "vatRate"];
 export function cleanSettings(input) {
   const out = {};
   SETTING_KEYS.forEach((k) => { if (typeof input[k] === "string") out[k] = input[k].slice(0, 2000); });

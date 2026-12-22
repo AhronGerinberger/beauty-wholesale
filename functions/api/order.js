@@ -25,10 +25,17 @@ function clean(o) {
   return out;
 }
 
-function textOf(o) {
+function totalsText(o, rate) {
+  if (!o.sum) return "";
+  const r = parseFloat(rate) >= 0 && parseFloat(rate) <= 100 ? parseFloat(rate) : 18;
+  const vat = Math.round(o.sum * r) / 100;
+  return "\nסה״כ לפני מע״מ: " + money(o.sum) + "\nמע״מ " + r + "%: " + money(vat) + "\nסה״כ כולל מע״מ: " + money(Math.round((o.sum + vat) * 100) / 100);
+}
+
+function textOf(o, rate) {
   return "הזמנת סיטונאות " + o.no + " · " + o.date + "\n\n" +
     o.items.map((it, i) => (i + 1) + ". " + it.brand + " – " + it.name + (it.opt ? " (" + it.opt + ")" : "") + " × " + it.qty + (it.unit !== null ? " = " + money(it.total) : " (מחיר לפי הצעה)")).join("\n") +
-    "\n\nסה״כ: " + o.units + " יח׳" + (o.sum ? " · " + money(o.sum) : "") + (o.missing ? " (+ " + o.missing + " פריטים במחיר לפי הצעה)" : "") +
+    "\n\nסה״כ: " + o.units + " יח׳" + (o.missing ? " (+ " + o.missing + " פריטים במחיר לפי הצעה, לא כלולים בסכום)" : "") + totalsText(o, rate) +
     "\n\nעסק: " + o.biz.business + (o.biz.bizId ? " (ח.פ./ע.מ. " + o.biz.bizId + ")" : "") +
     "\nאיש קשר: " + o.biz.contact + "\nטלפון: " + o.biz.phone + "\nמייל: " + o.biz.email +
     (o.biz.address ? "\nכתובת: " + o.biz.address : "") + (o.biz.notes ? "\nהערות: " + o.biz.notes : "");
@@ -78,7 +85,7 @@ export async function onRequestPost({ request, env }) {
       try {
         mailed = await sendMail(env, {
           subject: "הזמנת סיטונאות " + o.no + " – " + o.biz.business,
-          text: textOf(o), replyTo: o.biz.email, pdf, filename: "הזמנה-" + o.no + ".pdf",
+          text: textOf(o, ((await getKV(env, "settings")) || {}).vatRate), replyTo: o.biz.email, pdf, filename: "הזמנה-" + o.no + ".pdf",
           customer: customerCopy(o, (await getKV(env, "products")) || [])
         });
       } catch (e) { mailed = false; }

@@ -192,6 +192,12 @@
     lines().forEach(function (x) { var u = unit(x); units += x.l.qty; if (u === null) missing++; else sum += u * x.l.qty; });
     return { sum: sum, missing: missing, units: units, count: lines().length };
   }
+  /* המחירים באתר הם לפני מע״מ; האחוז נקבע בהגדרות הניהול */
+  function vatOf(sum) {
+    var r = parseFloat(settings.vatRate); if (!(r >= 0 && r <= 100)) r = 18;
+    var vat = Math.round(sum * r) / 100;
+    return { rate: r, vat: vat, gross: Math.round((sum + vat) * 100) / 100 };
+  }
   function save() { write(KEY_ORDER, order); renderBadge(); }
   function renderBadge() {
     var t = totals();
@@ -272,8 +278,11 @@
         '<td><input class="ws-lq" type="number" inputmode="numeric" min="' + minOf(x.p) + '" step="1" value="' + x.l.qty + '" data-i="' + i + '" aria-label="כמות"></td>' +
         "<td>" + (u === null ? "–" : U.money(u * x.l.qty)) + '</td><td><button class="line-del" data-del="' + i + '" aria-label="הסרה">✕</button></td></tr>';
     }).join("") + "</tbody></table>";
-    var sumHtml = '<div class="totals"><span>סה״כ (' + t.units + " יח׳)</span><span>" + (t.sum ? U.money(t.sum) : "יתואם") + (t.sum && t.missing ? " +" : "") + "</span></div>" +
-      (t.missing ? '<p class="totals-note">' + t.missing + " פריטים במחיר לפי הצעה – המחיר יתואם מולכם.</p>" : "");
+    var v = vatOf(t.sum);
+    var sumHtml = (t.sum ? '<div class="totals-sub"><span>סה״כ לפני מע״מ</span><span>' + U.money(t.sum) + "</span></div>" +
+        '<div class="totals-sub"><span>מע״מ ' + v.rate + "%</span><span>" + U.money(v.vat) + "</span></div>" : "") +
+      '<div class="totals"><span>' + (t.sum ? "סה״כ כולל מע״מ" : "סה״כ") + " (" + t.units + " יח׳)</span><span>" + (t.sum ? U.money(v.gross) : "יתואם") + (t.sum && t.missing ? " +" : "") + "</span></div>" +
+      (t.missing ? '<p class="totals-note">' + t.missing + " פריטים במחיר לפי הצעה – לא כלולים בסכום, המחיר יתואם מולכם.</p>" : "");
     if (step === "lines") {
       $("#checkout").innerHTML = sumHtml + '<button class="btn btn-primary" style="width:100%" data-step-form>המשך – פרטי העסק</button>';
     } else {
@@ -317,7 +326,8 @@
   function orderText(o) {
     return "הזמנת סיטונאות " + o.no + " · " + o.date + "\n\n" +
       o.items.map(function (it, i) { return (i + 1) + ". " + it.brand + " – " + it.name + (it.opt ? " (" + it.opt + ")" : "") + " × " + it.qty + (it.unit !== null ? " = " + U.money(it.total) : " (מחיר לפי הצעה)"); }).join("\n") +
-      "\n\nסה\"כ: " + (o.sum ? U.money(o.sum) : "יתואם") + (o.sum && o.missing ? " + פריטים במחיר לפי הצעה" : "") + " (" + o.units + " יח׳)" +
+      "\n\n" + (o.sum ? "סה\"כ לפני מע\"מ: " + U.money(o.sum) + "\nמע\"מ " + vatOf(o.sum).rate + "%: " + U.money(vatOf(o.sum).vat) + "\nסה\"כ כולל מע\"מ: " + U.money(vatOf(o.sum).gross) : "סה\"כ: יתואם") +
+      (o.sum && o.missing ? " + פריטים במחיר לפי הצעה" : "") + " (" + o.units + " יח׳)" +
       "\n\nעסק: " + o.biz.business + (o.biz.bizId ? " (ח.פ " + o.biz.bizId + ")" : "") + "\nאיש קשר: " + o.biz.contact + "\nטלפון: " + o.biz.phone + "\nמייל: " + o.biz.email +
       (o.biz.address ? "\nכתובת לאספקה: " + o.biz.address : "") + (o.biz.notes ? "\nהערות: " + o.biz.notes : "");
   }
@@ -332,8 +342,10 @@
       o.items.map(function (it, i) {
         return "<tr><td>" + (i + 1) + '</td><td class="nm">' + esc(it.name) + "</td><td>" + esc(it.brand) + "</td><td>" + esc(it.opt || "–") + "</td><td>" + it.qty + "</td><td>" +
           (it.unit === null ? "לפי הצעה" : U.money(it.unit)) + "</td><td>" + (it.total === null ? "–" : U.money(it.total)) + "</td></tr>";
-      }).join("") + '</tbody><tfoot><tr><td colspan="4">סה״כ</td><td>' + o.units + "</td><td></td><td>" + (o.sum ? U.money(o.sum) : "יתואם") + (o.sum && o.missing ? " +" : "") + "</td></tr></tfoot></table>" +
-      (o.missing ? '<p class="od-note">' + o.missing + " פריטים במחיר לפי הצעה – המחיר הסופי יתואם מול הלקוח.</p>" : "") +
+      }).join("") + '</tbody><tfoot><tr><td colspan="4">' + (o.sum ? "סה״כ לפני מע״מ" : "סה״כ") + "</td><td>" + o.units + "</td><td></td><td>" + (o.sum ? U.money(o.sum) : "יתואם") + (o.sum && o.missing ? " +" : "") + "</td></tr>" +
+      (o.sum ? '<tr><td colspan="6">מע״מ ' + vatOf(o.sum).rate + "%</td><td>" + U.money(vatOf(o.sum).vat) + "</td></tr>" +
+        '<tr><td colspan="6">סה״כ כולל מע״מ</td><td>' + U.money(vatOf(o.sum).gross) + (o.missing ? " +" : "") + "</td></tr>" : "") + "</tfoot></table>" +
+      (o.missing ? '<p class="od-note">' + o.missing + " פריטים במחיר לפי הצעה – לא כלולים בסכומים, המחיר הסופי יתואם מול הלקוח.</p>" : "") +
       (b.notes ? '<p class="od-note"><b>הערות:</b> ' + esc(b.notes) + "</p>" : "") +
       '<p class="od-note">' + esc(settings.wholesaleNote || "") + "</p>" +
       '<div class="od-sign"><span>חתימת הלקוח: ____________________</span><span>אישור ביוטי: ____________________</span></div>';
@@ -400,7 +412,7 @@
     var mailMsg = got ? "<b>ההזמנה התקבלה אצלנו.</b> " + (sent.mailed ? "עותק של ההזמנה נשלח למייל שלכם. " : "") + "ניצור איתכם קשר בהקדם."
       : (sent ? "<b>לא הצלחנו לשלוח את ההזמנה אוטומטית.</b> " : "") + "<b>שלב אחרון:</b> שלחו את ההזמנה לביוטי" + (ml ? " בוואטסאפ או במייל." : " בוואטסאפ.") + (pdf === "ok" && ml ? " במייל – צרפו את קובץ ה-PDF שירד." : "");
     $("#doneBody").innerHTML = '<div class="ws-done-in"><div class="ok-ic" aria-hidden="true">✓</div><h2 id="doneTitle">' + (got ? "ההזמנה התקבלה" : "טופס ההזמנה מוכן") + '</h2>' +
-      '<p>מספר הזמנה <b>' + esc(o.no) + "</b> · " + o.units + " יח׳" + (o.sum ? " · " + U.money(o.sum) : "") + "</p>" +
+      '<p>מספר הזמנה <b>' + esc(o.no) + "</b> · " + o.units + " יח׳" + (o.sum ? " · " + U.money(vatOf(o.sum).gross) + " כולל מע״מ" : "") + "</p>" +
       "<p>" + (pdf === "ok" && !got ? "טופס ההזמנה ירד למחשב שלכם כקובץ PDF. " : "") + mailMsg + "</p>" +
       '<div class="ws-done-btns">' + (got ? "" : '<a class="btn btn-wa" target="_blank" rel="noopener" href="' + waLink("שלום ביוטי, שולחים הזמנת סיטונאות:\n\n" + orderText(o)) + '">שליחת ההזמנה בוואטסאפ</a>' +
       (ml ? '<a class="btn btn-primary" href="' + ml + '">שליחת ההזמנה במייל</a>' : "")) +

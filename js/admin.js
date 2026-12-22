@@ -247,7 +247,7 @@
 
   /* ---------- settings ---------- */
   function fillSettings() {
-    var f = $("#settingsForm"); ["whatsapp", "phoneDisplay", "adminPassword", "orderEmail", "wholesaleNote", "closedMessage"].forEach(function (k) { f.elements[k].value = settings[k] || ""; });
+    var f = $("#settingsForm"); ["whatsapp", "phoneDisplay", "adminPassword", "orderEmail", "wholesaleNote", "closedMessage", "vatRate"].forEach(function (k) { f.elements[k].value = settings[k] || ""; });
     if (S.server) {
       f.elements.adminPassword.value = ""; f.elements.adminPassword.required = false; f.elements.adminPassword.type = "password"; f.elements.adminPassword.autocomplete = "new-password";
       $("#pwLabel").textContent = "סיסמת מנהל חדשה (ריק = ללא שינוי, לפחות 6 תווים)";
@@ -255,7 +255,7 @@
   }
   $("#settingsForm").addEventListener("submit", function (e) {
     e.preventDefault(); var f = this;
-    var keys = ["whatsapp", "phoneDisplay", "orderEmail", "wholesaleNote", "closedMessage"];
+    var keys = ["whatsapp", "phoneDisplay", "orderEmail", "wholesaleNote", "closedMessage", "vatRate"];
     if (!S.server) keys.push("adminPassword");
     keys.forEach(function (k) { settings[k] = f.elements[k].value.trim(); });
     if (S.server) {
