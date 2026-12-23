@@ -14,7 +14,7 @@ function clean(o) {
     no: str(o.no, 40), date: str(o.date, 60),
     biz: { business: str(biz.business, 120), bizId: str(biz.bizId, 40), contact: str(biz.contact, 120), phone: str(biz.phone, 40), email: str(biz.email, 120), address: str(biz.address, 200), notes: str(biz.notes, 1500) },
     items: o.items.map((it) => ({
-      name: str(it.name, 200), brand: str(it.brand, 100), opt: str(it.opt, 120),
+      name: str(it.name, 200), brand: str(it.brand, 100), opt: str(it.opt, 120), sku: str(it.sku, 130),
       qty: Math.max(0, Math.min(100000, Math.round(Number(it.qty) || 0))),
       unit: it.unit === null || it.unit === undefined ? null : Number(it.unit) || 0,
       total: it.total === null || it.total === undefined ? null : Number(it.total) || 0
@@ -34,7 +34,7 @@ function totalsText(o, rate) {
 
 function textOf(o, rate) {
   return "הזמנת סיטונאות " + o.no + " · " + o.date + "\n\n" +
-    o.items.map((it, i) => (i + 1) + ". " + it.brand + " – " + it.name + (it.opt ? " (" + it.opt + ")" : "") + " × " + it.qty + (it.unit !== null ? " = " + money(it.total) : " (מחיר לפי הצעה)")).join("\n") +
+    o.items.map((it, i) => (i + 1) + ". " + it.brand + " – " + it.name + (it.opt ? " (" + it.opt + ")" : "") + (it.sku ? " [מק״ט " + it.sku + "]" : "") + " × " + it.qty + (it.unit !== null ? " = " + money(it.total) : " (מחיר לפי הצעה)")).join("\n") +
     "\n\nסה״כ: " + o.units + " יח׳" + (o.missing ? " (+ " + o.missing + " פריטים במחיר לפי הצעה, לא כלולים בסכום)" : "") + totalsText(o, rate) +
     "\n\nעסק: " + o.biz.business + (o.biz.bizId ? " (ח.פ./ע.מ. " + o.biz.bizId + ")" : "") +
     "\nאיש קשר: " + o.biz.contact + "\nטלפון: " + o.biz.phone + "\nמייל: " + o.biz.email +

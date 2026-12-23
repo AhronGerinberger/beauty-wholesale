@@ -187,6 +187,32 @@
       (p.sizes || []).forEach(function (s) { if (s.wprice !== null && s.wprice !== undefined && s.wprice !== "") list.push(Number(s.wprice)); });
       return list.length ? Math.min.apply(null, list) : null;
     },
+    /* מק״ט של שילוב: מוצר עם גדלים וגם גוונים – מטבלת השילובים (variantSkus);
+       עם גדלים בלבד / גוונים בלבד – של הגודל / הגוון; אחרת – של המוצר */
+    skuKey: function (size, color) { return (size || "") + "|" + (color || ""); },
+    skuOf: function (p, size, color) {
+      var sizes = p.sizes || [], colors = p.colors || [];
+      if (!size && sizes.length === 1) size = sizes[0].label;
+      if (!color && colors.length === 1) color = colors[0].name;
+      if (sizes.length && colors.length) return (p.variantSkus || {})[BeautyUtil.skuKey(size, color)] || p.sku || "";
+      var x = sizes.length ? sizes.filter(function (v) { return v.label === size; })[0] : colors.filter(function (v) { return v.name === color; })[0];
+      return (x && x.sku) || p.sku || "";
+    },
+    /* כל השילובים של המוצר, עם המק״ט של כל אחד */
+    skuVariants: function (p) {
+      var sizes = (p.sizes || []).length ? p.sizes.map(function (v) { return v.label; }) : [""];
+      var colors = (p.colors || []).length ? p.colors.map(function (v) { return v.name; }) : [""];
+      var out = [];
+      sizes.forEach(function (z) { colors.forEach(function (k) { out.push({ size: z, color: k, sku: BeautyUtil.skuOf(p, z, k) }); }); });
+      return out;
+    },
+    /* כל המק״טים של המוצר (לחיפוש) */
+    skus: function (p) {
+      var out = [];
+      BeautyUtil.skuVariants(p).forEach(function (v) { if (v.sku && out.indexOf(v.sku) < 0) out.push(v.sku); });
+      if (p.sku && out.indexOf(p.sku) < 0) out.push(p.sku);
+      return out;
+    },
     waNumber: function (local) {
       var d = String(local || "").replace(/\D/g, "");
       if (d.indexOf("972") === 0) return d;

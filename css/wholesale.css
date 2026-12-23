@@ -139,6 +139,8 @@ body.ws { background: #fff; }
 .wc-en { font-size: .78rem; color: var(--muted); text-align: right; unicode-bidi: isolate; overflow-wrap: anywhere; }
 .wc-facts { margin: 2px 0 0; display: grid; gap: 1px; font-size: .78rem; }
 .wc-facts div { overflow-wrap: anywhere; }
+.wc-facts.wc-sku { margin-top: 0; }
+.ws-var-sku { display: block; font-size: .72rem; font-weight: 400; color: var(--muted); }
 .ws-modal#varModal { width: min(920px, 100% - 24px); }
 .ws-view { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 26px; padding: 22px; }
 .ws-view-img { position: relative; aspect-ratio: 1; align-self: start; }

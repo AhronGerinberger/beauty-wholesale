@@ -43,7 +43,7 @@
   var CATS = S.CATEGORIES;
   function has(arr, v) { return arr.indexOf(v) > -1; }
   function toggle(arr, v) { var i = arr.indexOf(v); if (i > -1) arr.splice(i, 1); else arr.push(v); }
-  function textOk(p) { var q = state.q.trim().toLowerCase(); return !q || (p.name + " " + (p.nameEn || "") + " " + p.brand + " " + (p.type || "") + " " + (p.kind || "")).toLowerCase().indexOf(q) > -1; }
+  function textOk(p) { var q = state.q.trim().toLowerCase(); return !q || (p.name + " " + (p.nameEn || "") + " " + p.brand + " " + (p.type || "") + " " + (p.kind || "") + " " + U.skus(p).join(" ")).toLowerCase().indexOf(q) > -1; }
   /* skip = פיצ'ר שמתעלמים ממנו (כדי לספור כמה מוצרים יש בכל אפשרות בסינון) */
   function matches(p, skip) {
     if (skip !== "cat" && state.cat && p.category !== state.cat) return false;
@@ -137,6 +137,14 @@
   }
   function nameEn(p) { return p.nameEn ? '<div class="wc-en" dir="ltr">' + esc(p.nameEn) + "</div>" : ""; }
 
+  /* מק״ט מתחת למוצר: מק״ט יחיד מוצג כמו שאר הפרטים; יותר מאחד – מפנים ללחיצה על המוצר */
+  function skuBlock(p) {
+    var list = [];
+    U.skuVariants(p).forEach(function (v) { if (v.sku && list.indexOf(v.sku) < 0) list.push(v.sku); });
+    if (!list.length) return "";
+    return '<div class="wc-facts wc-sku"><div>' + (list.length > 1 ? "מק״ט לפי גודל וגוון – לחצו על המוצר" : 'מק״ט <bdi dir="ltr">' + esc(list[0]) + "</bdi>") + "</div></div>";
+  }
+
   /* cards */
   function inOrder(id) { return order.filter(function (l) { return l.id === id; }).reduce(function (a, l) { return a + l.qty; }, 0); }
   function renderList() {
@@ -150,7 +158,7 @@
         (p.colors.length > 6 ? "<em>+" + (p.colors.length - 6) + "</em>" : "") + "</div>" : "";
       return '<article class="wc' + (n ? " picked" : "") + (p.inStock ? "" : " out") + '">' +
         '<div class="wc-img" data-view="' + esc(p.id) + '">' + img(p) + (min > 1 ? '<span class="wc-badge">מינימום ' + min + "</span>" : "") + (n ? '<span class="wc-in">' + n + " בהזמנה</span>" : "") + "</div>" +
-        '<div class="wc-body" data-view="' + esc(p.id) + '"><div class="wc-brand">' + esc(p.brand) + '</div><h3 class="wc-name"><button type="button">' + esc(p.name) + "</button></h3>" + nameEn(p) + facts(p) + sw +
+        '<div class="wc-body" data-view="' + esc(p.id) + '"><div class="wc-brand">' + esc(p.brand) + '</div><h3 class="wc-name"><button type="button">' + esc(p.name) + "</button></h3>" + nameEn(p) + facts(p) + skuBlock(p) + sw +
         '<div class="wc-price">' + (w === null ? '<span class="tbd">מחיר לפי הצעה</span>' : "<b>" + (multi ? "<small>החל מ-</small>" : "") + U.money(w) + "</b><small>סיטונאי ליח׳</small>") + "</div></div>" +
         '<div class="wc-buy">' + (!p.inStock ? '<span class="ws-oos">אזל מהמלאי</span>' : hasVariants(p) ?
           '<button class="btn btn-primary sm" data-var="' + esc(p.id) + '">בחירת ' + (p.colors && p.colors.length ? "גוונים" : "גדלים") + " וכמויות</button>" :
@@ -227,9 +235,9 @@
     var p = byId(id); if (!p) return; varId = id;
     var min = minOf(p), one = !hasVariants(p), from = U.wholesaleFrom(p);
     var rows = '<div class="ws-var-rows">' + variants(p).map(function (v, i) {
-      var u = U.wholesaleOf(p, v.size);
+      var u = U.wholesaleOf(p, v.size), sku = U.skuOf(p, v.size, v.color);
       return '<label class="ws-var-row">' + (v.hex ? '<span class="sw" style="background:' + esc(v.hex) + '"></span>' : "") +
-        '<span class="nm">' + esc([v.size, v.color].filter(Boolean).join(" · ") || "כמות") + "</span>" +
+        '<span class="nm">' + esc([v.size, v.color].filter(Boolean).join(" · ") || "כמות") + (sku ? '<small class="ws-var-sku">מק״ט <bdi dir="ltr">' + esc(sku) + "</bdi></small>" : "") + "</span>" +
         '<span class="pr">' + (u === null ? "לפי הצעה" : U.money(u)) + "</span>" +
         '<input type="number" inputmode="numeric" min="0" step="1" placeholder="0"' + (one ? ' value="' + min + '"' : "") + ' data-v="' + i + '" aria-label="כמות"></label>';
     }).join("") + "</div>" +
@@ -274,7 +282,7 @@
     }
     $("#lines").innerHTML = '<table class="ws-table"><thead><tr><th>מוצר</th><th>כמות</th><th>סה״כ</th><th></th></tr></thead><tbody>' + ls.map(function (x, i) {
       var u = unit(x), opt = [x.l.size, x.l.color].filter(Boolean).join(" · ");
-      return "<tr><td><b>" + esc(x.p.name) + '</b><div class="muted">' + esc(x.p.brand) + (opt ? " · " + esc(opt) : "") + " · " + (u === null ? "מחיר לפי הצעה" : U.money(u) + " ליח׳") + "</div></td>" +
+      return "<tr><td><b>" + esc(x.p.name) + '</b><div class="muted">' + esc(x.p.brand) + (opt ? " · " + esc(opt) : "") + (U.skuOf(x.p, x.l.size, x.l.color) ? ' · מק״ט <bdi dir="ltr">' + esc(U.skuOf(x.p, x.l.size, x.l.color)) + "</bdi>" : "") + " · " + (u === null ? "מחיר לפי הצעה" : U.money(u) + " ליח׳") + "</div></td>" +
         '<td><input class="ws-lq" type="number" inputmode="numeric" min="' + minOf(x.p) + '" step="1" value="' + x.l.qty + '" data-i="' + i + '" aria-label="כמות"></td>' +
         "<td>" + (u === null ? "–" : U.money(u * x.l.qty)) + '</td><td><button class="line-del" data-del="' + i + '" aria-label="הסרה">✕</button></td></tr>';
     }).join("") + "</tbody></table>";
@@ -319,13 +327,13 @@
     var t = totals();
     return {
       no: orderNo(), date: new Date().toLocaleString("he-IL", { dateStyle: "short", timeStyle: "short" }), biz: JSON.parse(JSON.stringify(biz)),
-      items: lines().map(function (x) { var u = unit(x); return { name: x.p.name, brand: x.p.brand, opt: [x.l.size, x.l.color].filter(Boolean).join(" · "), qty: x.l.qty, unit: u, total: u === null ? null : u * x.l.qty }; }),
+      items: lines().map(function (x) { var u = unit(x); return { name: x.p.name, brand: x.p.brand, sku: U.skuOf(x.p, x.l.size, x.l.color), opt: [x.l.size, x.l.color].filter(Boolean).join(" · "), qty: x.l.qty, unit: u, total: u === null ? null : u * x.l.qty }; }),
       sum: t.sum, missing: t.missing, units: t.units
     };
   }
   function orderText(o) {
     return "הזמנת סיטונאות " + o.no + " · " + o.date + "\n\n" +
-      o.items.map(function (it, i) { return (i + 1) + ". " + it.brand + " – " + it.name + (it.opt ? " (" + it.opt + ")" : "") + " × " + it.qty + (it.unit !== null ? " = " + U.money(it.total) : " (מחיר לפי הצעה)"); }).join("\n") +
+      o.items.map(function (it, i) { return (i + 1) + ". " + it.brand + " – " + it.name + (it.opt ? " (" + it.opt + ")" : "") + (it.sku ? " [מק\"ט " + it.sku + "]" : "") + " × " + it.qty + (it.unit !== null ? " = " + U.money(it.total) : " (מחיר לפי הצעה)"); }).join("\n") +
       "\n\n" + (o.sum ? "סה\"כ לפני מע\"מ: " + U.money(o.sum) + "\nמע\"מ " + vatOf(o.sum).rate + "%: " + U.money(vatOf(o.sum).vat) + "\nסה\"כ כולל מע\"מ: " + U.money(vatOf(o.sum).gross) : "סה\"כ: יתואם") +
       (o.sum && o.missing ? " + פריטים במחיר לפי הצעה" : "") + " (" + o.units + " יח׳)" +
       "\n\nעסק: " + o.biz.business + (o.biz.bizId ? " (ח.פ " + o.biz.bizId + ")" : "") + "\nאיש קשר: " + o.biz.contact + "\nטלפון: " + o.biz.phone + "\nמייל: " + o.biz.email +
@@ -338,13 +346,13 @@
       row("טלפון", b.phone) + row("מייל", b.email) + row("כתובת לאספקה", b.address) + "</table>" +
       '<table class="od-kv"><caption>הספק</caption>' + row("שם", "ביוטי – איפור · בישום · טיפוח") + row("טלפון", settings.phoneDisplay || settings.whatsapp) +
       row("מייל", settings.orderEmail) + row("סניף ראשי", (window.BEAUTY_BRANCHES || [])[0] ? BEAUTY_BRANCHES[0].street + ", " + BEAUTY_BRANCHES[0].city : "") + "</table></div>" +
-      '<table class="od-items"><thead><tr><th>#</th><th>מוצר</th><th>מותג</th><th>גודל / גוון</th><th>כמות</th><th>מחיר ליח׳</th><th>סה״כ</th></tr></thead><tbody>' +
+      '<table class="od-items"><thead><tr><th>#</th><th>מק״ט</th><th>מוצר</th><th>מותג</th><th>גודל / גוון</th><th>כמות</th><th>מחיר ליח׳</th><th>סה״כ</th></tr></thead><tbody>' +
       o.items.map(function (it, i) {
-        return "<tr><td>" + (i + 1) + '</td><td class="nm">' + esc(it.name) + "</td><td>" + esc(it.brand) + "</td><td>" + esc(it.opt || "–") + "</td><td>" + it.qty + "</td><td>" +
+        return "<tr><td>" + (i + 1) + '</td><td><bdi dir="ltr">' + esc(it.sku || "–") + '</bdi></td><td class="nm">' + esc(it.name) + "</td><td>" + esc(it.brand) + "</td><td>" + esc(it.opt || "–") + "</td><td>" + it.qty + "</td><td>" +
           (it.unit === null ? "לפי הצעה" : U.money(it.unit)) + "</td><td>" + (it.total === null ? "–" : U.money(it.total)) + "</td></tr>";
-      }).join("") + '</tbody><tfoot><tr><td colspan="4">' + (o.sum ? "סה״כ לפני מע״מ" : "סה״כ") + "</td><td>" + o.units + "</td><td></td><td>" + (o.sum ? U.money(o.sum) : "יתואם") + (o.sum && o.missing ? " +" : "") + "</td></tr>" +
-      (o.sum ? '<tr><td colspan="6">מע״מ ' + vatOf(o.sum).rate + "%</td><td>" + U.money(vatOf(o.sum).vat) + "</td></tr>" +
-        '<tr><td colspan="6">סה״כ כולל מע״מ</td><td>' + U.money(vatOf(o.sum).gross) + (o.missing ? " +" : "") + "</td></tr>" : "") + "</tfoot></table>" +
+      }).join("") + '</tbody><tfoot><tr><td colspan="5">' + (o.sum ? "סה״כ לפני מע״מ" : "סה״כ") + "</td><td>" + o.units + "</td><td></td><td>" + (o.sum ? U.money(o.sum) : "יתואם") + (o.sum && o.missing ? " +" : "") + "</td></tr>" +
+      (o.sum ? '<tr><td colspan="7">מע״מ ' + vatOf(o.sum).rate + "%</td><td>" + U.money(vatOf(o.sum).vat) + "</td></tr>" +
+        '<tr><td colspan="7">סה״כ כולל מע״מ</td><td>' + U.money(vatOf(o.sum).gross) + (o.missing ? " +" : "") + "</td></tr>" : "") + "</tfoot></table>" +
       (o.missing ? '<p class="od-note">' + o.missing + " פריטים במחיר לפי הצעה – לא כלולים בסכומים, המחיר הסופי יתואם מול הלקוח.</p>" : "") +
       (b.notes ? '<p class="od-note"><b>הערות:</b> ' + esc(b.notes) + "</p>" : "") +
       '<p class="od-note">' + esc(settings.wholesaleNote || "") + "</p>" +

@@ -50,7 +50,7 @@
         (o.sum ? " · " + U.money(o.sum) : "") + '</span><span class="pill st-' + esc(x.status) + '">' + (STATUS[x.status] || x.status) + "</span></summary>" +
         '<div class="o-body"><div class="o-biz">' + [["איש קשר", b.contact], ["טלפון", b.phone], ["מייל", b.email], ["ח.פ./ע.מ.", b.bizId], ["כתובת", b.address], ["הערות", b.notes]].filter(function (k) { return k[1]; })
           .map(function (k) { return "<div><b>" + k[0] + ":</b> " + esc(k[1]) + "</div>"; }).join("") + "</div>" +
-        '<table class="o-items"><tbody>' + (o.items || []).map(function (it) { return "<tr><td>" + esc(it.brand) + " – " + esc(it.name) + (it.opt ? " <small>(" + esc(it.opt) + ")</small>" : "") + "</td><td>× " + it.qty + "</td><td>" + (it.unit !== null && it.unit !== undefined ? U.money(it.total) : "לפי הצעה") + "</td></tr>"; }).join("") + "</tbody></table>" +
+        '<table class="o-items"><tbody>' + (o.items || []).map(function (it) { return "<tr><td>" + esc(it.brand) + " – " + esc(it.name) + (it.opt ? " <small>(" + esc(it.opt) + ")</small>" : "") + (it.sku ? ' <small>מק״ט <bdi>' + esc(it.sku) + "</bdi></small>" : "") + "</td><td>× " + it.qty + "</td><td>" + (it.unit !== null && it.unit !== undefined ? U.money(it.total) : "לפי הצעה") + "</td></tr>"; }).join("") + "</tbody></table>" +
         '<label class="o-st">סטטוס <select data-oid="' + esc(x.id) + '">' + Object.keys(STATUS).map(function (k) { return '<option value="' + k + '"' + (k === x.status ? " selected" : "") + ">" + STATUS[k] + "</option>"; }).join("") + "</select></label></div></details>";
     }).join("") || '<p class="muted">עדיין אין הזמנות.</p>';
   }
@@ -97,7 +97,7 @@
   function renderList() {
     var q = $("#aSearch").value.trim().toLowerCase(), cat = $("#aCat").value;
     var list = products.filter(function (p) {
-      return (!cat || p.category === cat) && (!q || (p.name + " " + (p.nameEn || "") + " " + p.brand).toLowerCase().indexOf(q) > -1);
+      return (!cat || p.category === cat) && (!q || (p.name + " " + (p.nameEn || "") + " " + p.brand + " " + U.skus(p).join(" ")).toLowerCase().indexOf(q) > -1);
     });
     var hid = products.filter(function (p) { return p.wholesaleHide; }).length;
     var out = products.filter(function (p) { return !p.inStock; }).length;
@@ -125,6 +125,7 @@
   function sizeRow(s) {
     return '<div class="r size"><input class="s-label" placeholder="למשל 50 מ&quot;ל" value="' + esc(s.label || "") + '" aria-label="גודל">' +
       '<input class="s-wprice" type="number" min="0" step="0.01" placeholder="סיטונאי ₪" value="' + (s.wprice === null || s.wprice === undefined ? "" : esc(s.wprice)) + '" aria-label="מחיר סיטונאי לגודל">' +
+      '<input class="s-sku" dir="ltr" maxlength="60" placeholder="מק&quot;ט" value="' + esc(s.sku || "") + '" aria-label="מק&quot;ט לגודל">' +
       '<button type="button" class="x" aria-label="הסרת גודל">✕</button></div>';
   }
   function colorRow(c) {
@@ -132,8 +133,52 @@
     return '<div class="r color"><input type="color" class="c-hex" value="' + esc(hex) + '" aria-label="צבע">' +
       '<input class="c-name" placeholder="שם הגוון" value="' + esc(c.name || "") + '" aria-label="שם הגוון">' +
       '<input class="hex c-hex-txt" dir="ltr" value="' + esc(hex) + '" aria-label="קוד צבע">' +
+      '<input class="c-sku" dir="ltr" maxlength="60" placeholder="מק&quot;ט" value="' + esc(c.sku || "") + '" aria-label="מק&quot;ט לגוון">' +
       '<button type="button" class="x" aria-label="הסרת גוון">✕</button></div>';
   }
+  /* טבלת מק״ט לשילובים. המפתח לפי השורה (ולא לפי השם), כדי ששינוי שם של גודל/גוון לא ימחק את מה שהוקלד */
+  var rowSeq = 0, gridSkus = {};
+  function rowId(r) { return r.dataset.uid || (r.dataset.uid = ++rowSeq); }
+  function named(sel, input) { return $$(sel).filter(function (r) { return r.querySelector(input).value.trim(); }); }
+  function renderSkuGrid() {
+    var sizes = named("#sizeRows .r", ".s-label"), colors = named("#colorRows .r", ".c-name"), on = !!(sizes.length && colors.length);
+    $("#skuGridBox").hidden = !on;
+    $("#editForm").classList.toggle("combo", on);
+    $("#skuGrid").innerHTML = !on ? "" : '<table class="sku-grid"><tr><th></th>' + colors.map(function (c) { return "<th>" + esc(c.querySelector(".c-name").value.trim()) + "</th>"; }).join("") + "</tr>" +
+      sizes.map(function (z) {
+        var zn = z.querySelector(".s-label").value.trim();
+        return "<tr><th><bdi>" + esc(zn) + "</bdi></th>" + colors.map(function (c) {
+          var k = rowId(z) + ":" + rowId(c);
+          return '<td><input dir="ltr" maxlength="60" data-k="' + k + '" value="' + esc(gridSkus[k] || "") + '" aria-label="מק&quot;ט ' + esc(zn + " " + c.querySelector(".c-name").value.trim()) + '"></td>';
+        }).join("") + "</tr>";
+      }).join("") + "</table>";
+  }
+  function loadSkuGrid(p) {
+    gridSkus = {};
+    var map = p.variantSkus || {};
+    $$("#sizeRows .r").forEach(function (z) {
+      $$("#colorRows .r").forEach(function (c) {
+        var v = map[U.skuKey(z.querySelector(".s-label").value.trim(), c.querySelector(".c-name").value.trim())];
+        if (v) gridSkus[rowId(z) + ":" + rowId(c)] = v;
+      });
+    });
+    renderSkuGrid();
+  }
+  function readSkuGrid() {
+    var out = {};
+    named("#sizeRows .r", ".s-label").forEach(function (z) {
+      named("#colorRows .r", ".c-name").forEach(function (c) {
+        var v = (gridSkus[rowId(z) + ":" + rowId(c)] || "").trim();
+        if (v) out[U.skuKey(z.querySelector(".s-label").value.trim(), c.querySelector(".c-name").value.trim())] = v;
+      });
+    });
+    return out;
+  }
+  $("#skuGrid").addEventListener("input", function (e) { gridSkus[e.target.dataset.k] = e.target.value; });
+  ["#sizeRows", "#colorRows"].forEach(function (id) {
+    $(id).addEventListener("change", function (e) { if (e.target.matches(".s-label, .c-name")) renderSkuGrid(); });
+  });
+
   function setPreview() {
     $("#imgPrev").innerHTML = editImage ? '<img src="' + esc(editImage) + '" alt="">' : '<div class="ph"><div><b>אין תמונה</b></div></div>';
   }
@@ -159,9 +204,9 @@
     var f = $("#editForm");
     editing = id;
     var p = id ? products.filter(function (x) { return x.id === id; })[0] :
-      { name: "", nameEn: "", kind: "", pack: "", brand: "", category: $("#aCat").value || "makeup", type: "", image: "", desc: "", sizes: [], colors: [], inStock: true, featured: false };
+      { name: "", nameEn: "", sku: "", kind: "", pack: "", brand: "", category: $("#aCat").value || "makeup", type: "", image: "", desc: "", sizes: [], colors: [], inStock: true, featured: false };
     $("#editTitle").textContent = id ? "עריכת מוצר" : "מוצר חדש";
-    ["name", "nameEn", "kind", "pack", "brand", "category", "desc"].forEach(function (k) { f.elements[k].value = p[k] || ""; });
+    ["name", "nameEn", "sku", "kind", "pack", "brand", "category", "desc"].forEach(function (k) { f.elements[k].value = p[k] || ""; });
     fillTypes(f.elements.category.value, p.type || "");
     f.elements.inStock.checked = !!p.inStock; f.elements.featured.checked = !!p.featured;
     f.elements.wholesalePrice.value = p.wholesalePrice == null ? "" : p.wholesalePrice;
@@ -170,6 +215,7 @@
     editImage = p.image || ""; f.elements.image.value = editImage.indexOf("data:") === 0 ? "" : editImage; setPreview();
     $("#sizeRows").innerHTML = (p.sizes || []).map(sizeRow).join("");
     $("#colorRows").innerHTML = (p.colors || []).map(colorRow).join("");
+    loadSkuGrid(p);
     $("#delProduct").hidden = !id;
     $("#brandList").innerHTML = Object.keys(products.reduce(function (a, x) { a[x.brand] = 1; return a; }, {})).map(function (b) { return '<option value="' + esc(b) + '">'; }).join("");
     $("#editModal").showModal();
@@ -177,7 +223,7 @@
   $("#addSize").addEventListener("click", function () { $("#sizeRows").insertAdjacentHTML("beforeend", sizeRow({})); $("#sizeRows .r:last-child input").focus(); });
   $("#addColor").addEventListener("click", function () { $("#colorRows").insertAdjacentHTML("beforeend", colorRow({})); $("#colorRows .r:last-child .c-name").focus(); });
   $("#editModal").addEventListener("click", function (e) {
-    if (e.target.closest(".x")) e.target.closest(".r").remove();
+    if (e.target.closest(".x")) { e.target.closest(".r").remove(); renderSkuGrid(); }
     if (e.target.closest("[data-close]")) $("#editModal").close();
   });
   $("#colorRows").addEventListener("input", function (e) {
@@ -206,12 +252,13 @@
     var f = this;
     if (!f.elements.name.value.trim() || !f.elements.brand.value.trim()) { toast("נא למלא שם ומותג"); return; }
     var data = {
-      name: f.elements.name.value.trim(), nameEn: f.elements.nameEn.value.trim(), kind: f.elements.kind.value.trim(), pack: f.elements.pack.value.trim(), brand: f.elements.brand.value.trim(), category: f.elements.category.value,
+      name: f.elements.name.value.trim(), nameEn: f.elements.nameEn.value.trim(), sku: f.elements.sku.value.trim(), kind: f.elements.kind.value.trim(), pack: f.elements.pack.value.trim(), brand: f.elements.brand.value.trim(), category: f.elements.category.value,
       type: f.elements.type.value === "__other" ? (f.elements.typeNew.value.trim() || "אחר") : f.elements.type.value.trim(), desc: f.elements.desc.value.trim(), image: editImage,
       inStock: f.elements.inStock.checked, featured: f.elements.featured.checked,
       wholesalePrice: num(f.elements.wholesalePrice.value), wholesaleMin: num(f.elements.wholesaleMin.value), wholesaleHide: f.elements.wholesaleHide.checked,
-      sizes: $$("#sizeRows .r").map(function (r) { return { label: r.querySelector(".s-label").value.trim(), wprice: num(r.querySelector(".s-wprice").value) }; }).filter(function (s) { return s.label; }),
-      colors: $$("#colorRows .r").map(function (r) { return { name: r.querySelector(".c-name").value.trim(), hex: r.querySelector(".c-hex").value }; }).filter(function (c) { return c.name; })
+      sizes: $$("#sizeRows .r").map(function (r) { return { label: r.querySelector(".s-label").value.trim(), wprice: num(r.querySelector(".s-wprice").value), sku: r.querySelector(".s-sku").value.trim() }; }).filter(function (s) { return s.label; }),
+      colors: $$("#colorRows .r").map(function (r) { return { name: r.querySelector(".c-name").value.trim(), hex: r.querySelector(".c-hex").value, sku: r.querySelector(".c-sku").value.trim() }; }).filter(function (c) { return c.name; }),
+      variantSkus: readSkuGrid()
     };
     if (editing) {
       products = products.map(function (p) { if (p.id !== editing) return p; for (var k in data) p[k] = data[k]; return p; });

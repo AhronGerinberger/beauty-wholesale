@@ -127,6 +127,7 @@
       <div class="edit-fields">
         <label>שם המוצר בעברית<input name="name" required></label>
         <label>שם המוצר באנגלית<input name="nameEn" dir="ltr"></label>
+        <label>מק״ט <span class="muted">(לגודל או לגוון אפשר להזין מק״ט משלו למטה)</span><input name="sku" maxlength="60" dir="ltr"></label>
         <div class="two">
           <label>סוג<input name="kind" maxlength="60" placeholder="למשל: או דה פרפיום"></label>
           <label>אריזה<input name="pack" maxlength="60" placeholder="למשל: בקבוק ספריי"></label>
@@ -156,7 +157,7 @@
 
     <fieldset class="rows">
       <legend>גודל <span class="muted">(מחיר סיטונאי לגודל – לא חובה; אם ריק, יחול המחיר הסיטונאי של המוצר)</span></legend>
-      <div class="r size head" aria-hidden="true"><span>גודל</span><span>מחיר סיטונאי</span><span></span></div>
+      <div class="r size head" aria-hidden="true"><span>גודל</span><span>מחיר סיטונאי</span><span class="s-sku-h">מק״ט</span><span></span></div>
       <div id="sizeRows"></div>
       <button type="button" class="btn btn-ghost sm" id="addSize">+ הוספת גודל</button>
     </fieldset>
@@ -165,6 +166,11 @@
       <legend>גוונים / צבעים</legend>
       <div id="colorRows"></div>
       <button type="button" class="btn btn-ghost sm" id="addColor">+ הוספת גוון</button>
+    </fieldset>
+
+    <fieldset class="rows" id="skuGridBox" hidden>
+      <legend>מק״ט לכל שילוב <span class="muted">(גודל וגוון)</span></legend>
+      <div class="sku-grid-wrap" id="skuGrid"></div>
     </fieldset>
 
     <div class="edit-foot">
